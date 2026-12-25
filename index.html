@@ -7,8 +7,8 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;background:#020617;overflow:hidden;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#dfe9ff}
-  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#123a7a 0%,#06122e 45%,#020617 100%)}
-  #game{display:block;width:min(100vw,177.78vh);height:min(56.25vw,100vh);background:#020617;box-shadow:0 0 60px rgba(56,182,255,.35);cursor:crosshair;touch-action:none}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#7c3aed 0%,#1d4ed8 42%,#0b0630 100%)}
+  #game{display:block;width:min(100vw,177.78vh);height:min(56.25vw,100vh);background:#020617;box-shadow:0 0 70px rgba(236,72,153,.45),0 0 34px rgba(56,182,255,.5);cursor:crosshair;touch-action:none}
   /* v4.0 touch layout (Damien): arrows bottom-left; jump/shoot/jetpack
      bottom-right; emotes/settings (+weapon/dash) top-right.
      Controls ONLY appear while in a level (body.in-level). */
@@ -40,7 +40,15 @@
 <div class="touch" id="touchUtil"><button id="tEmote" aria-label="Emotes">&#9786;<small>EMOTE</small></button><button id="tWeapon" aria-label="Switch weapon">&#8646;<small>WEAPON</small></button><button id="tDash" aria-label="Dash">&#10148;<small>DASH</small></button><button id="tGrapple" aria-label="Grapple hook (hold)">&#129693;<small>HOOK</small></button><button id="tSettings" aria-label="Settings">&#9881;<small>SETUP</small></button></div>
 <script>
 'use strict';
-/* ================= JUPITER JUMPER v8.1 =================
+/* ================= JUPITER JUMPER v9.0 =================
+   v9.0: VIBRANT STYLIZED redesign (Fortnite-style design language, original
+   art): bold saturated colors, clean glossy shapes, chunky UI. Progression
+   FIXED: NO upgrade/weapon choice after normal levels - stat level-ups and
+   weapon buying ONLY at the PLANET STORE after beating a planet boss, or
+   the CRASH-SITE STORE where you crash on a new planet. Weapons are BOUGHT
+   (never free); in-level crates are temporary only. Characters SAY their
+   bubble text with real TTS on by default (synth-blip fallback). Built-in
+   music REMOVED - drop-in per-planet beat files (see BEATS-README).
    v8.1: READABILITY pass (Damien: "make the words readable") - bigger
    minimum text sizes everywhere, brighter high-contrast colors, backing
    plates behind HUD/dialogue/banner text, fit-to-width so nothing
@@ -97,7 +105,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
 function mulberry(seed){let s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 const CHAPTERS=[
- {name:'PLUTO',sub:'Frozen Ruins',gravity:680,sky:['#020617','#0b2a52'],planet:'#cfe8ff',accent:'#38b6ff',ground:'#16294d',edge:'#aee9ff',hill:'#0d2148',
+ {name:'PLUTO',sub:'Frozen Ruins',gravity:680,sky:['#7f1d1d','#f97316'],planet:'#fde047',accent:'#facc15',ground:'#b91c1c',edge:'#fde047',hill:'#7f1d1d',
   event:'CRYO ICE',eventDesc:'The ground is slick ice - you slide! Feather your movement.',mechanic:'ice'},
  {name:'NEPTUNE',sub:'Storm Platforms',gravity:1120,sky:['#020617','#0a1e5e'],planet:'#3b82f6',accent:'#37f2ff',ground:'#12275c',edge:'#67e8f9',hill:'#0c1c48',
   event:'SUPERSONIC STORM',eventDesc:'Neptune winds gust hard - watch the wind arrow and lean into it.',mechanic:'wind'},
@@ -145,10 +153,10 @@ function difficultyText(level){const d=difficultyOf(level);
 /* ---------- Shop catalog ---------- */
 const SHOP={
  armor:{label:'ARMOR',items:[
-  {id:'scout',name:'Default',price:0,c1:'#2f7bff',c2:'#0b2a6e'},
-  {id:'crimson',name:'Rogue',price:150,c1:'#ef2b2b',c2:'#5e0a0a'},
-  {id:'cobalt',name:'Nature',price:200,c1:'#2ee66a',c2:'#0a5e2a'},
-  {id:'void',name:'Void',price:400,c1:'#a855f7',c2:'#3b0a6e'},
+  {id:'scout',name:'Default',price:0,c1:'#38b6ff',c2:'#1d4ed8'},
+  {id:'crimson',name:'Rogue',price:150,c1:'#ff4757',c2:'#b91c1c'},
+  {id:'cobalt',name:'Nature',price:200,c1:'#4ade80',c2:'#15803d'},
+  {id:'void',name:'Void',price:400,c1:'#c084fc',c2:'#7c3aed'},
   {id:'solar',name:'Solar',price:600,c1:'#fbbf24',c2:'#92400e'},
   {id:'nebula',name:'Arctic',price:800,c1:'#f1f5f9',c2:'#64748b'},
   {id:'chrome',name:'Shadow',price:1200,c1:'#334155',c2:'#020617'},
@@ -214,16 +222,16 @@ const UPGRADES=[
 ];
 const MAX_UPGRADE=10;
 const WEAPONS=[
- {id:'bow',name:'STAR BOW',unlock:1,dmg:26,rate:0.42,speed:820,pellets:1,spread:0,mag:12,color:'#ffd9a8',grav:520,arrow:true,desc:'Silent arrows, arcing shots'},
- {id:'blaster',name:'PULSE BLASTER',unlock:11,dmg:17,rate:0.17,speed:880,pellets:1,spread:0.01,mag:30,color:'#aee9ff',desc:'Fast, reliable energy bolts'},
- {id:'scatter',name:'SCATTER SHOTGUN',unlock:21,dmg:13,rate:0.36,speed:780,pellets:5,spread:0.11,mag:16,color:'#ff9a3d',desc:'Shotgun - five pellets, close range'},
- {id:'rifle',name:'RAPID RIFLE',unlock:31,dmg:11,rate:0.085,speed:940,pellets:1,spread:0.035,mag:45,color:'#7fd4ff',desc:'Full-auto bullet hose'},
- {id:'rocket',name:'ROCKET LAUNCHER',unlock:41,dmg:85,rate:0.55,speed:580,pellets:1,spread:0,mag:10,color:'#a3b86b',explosive:true,desc:'Heavy splash-damage rockets'},
- {id:'plasma',name:'PLASMA CANNON',unlock:51,dmg:24,rate:0.13,speed:900,pellets:2,spread:0.05,mag:36,color:'#c084fc',desc:'High-damage twin plasma streams'},
- {id:'railgun',name:'RAILGUN',unlock:61,dmg:120,rate:0.8,speed:1500,pellets:1,spread:0,mag:8,color:'#c9a8ff',pierce:true,desc:'Pierces everything in a line'},
- {id:'ion',name:'ION LANCE',unlock:71,dmg:46,rate:0.22,speed:1180,pellets:2,spread:0.02,mag:24,color:'#37f2ff',pierce:true,desc:'Piercing twin ion beams'},
- {id:'voidreaper',name:'VOID REAPER',unlock:81,dmg:58,rate:0.26,speed:860,pellets:3,spread:0.09,mag:22,color:'#e879f9',explosive:true,desc:'Void shells that burst on impact'},
- {id:'suncannon',name:'SUN CANNON',unlock:91,dmg:70,rate:0.3,speed:760,pellets:3,spread:0.07,mag:20,color:'#ffd23f',explosive:true,desc:'Miniature suns. Enough said.'}
+ {id:'bow',name:'STAR BOW',unlock:1,price:0,dmg:26,rate:0.42,speed:820,pellets:1,spread:0,mag:12,color:'#ffd9a8',grav:520,arrow:true,desc:'Silent arrows, arcing shots'},
+ {id:'blaster',name:'PULSE BLASTER',unlock:11,price:250,dmg:17,rate:0.17,speed:880,pellets:1,spread:0.01,mag:30,color:'#aee9ff',desc:'Fast, reliable energy bolts'},
+ {id:'scatter',name:'SCATTER SHOTGUN',unlock:21,price:400,dmg:13,rate:0.36,speed:780,pellets:5,spread:0.11,mag:16,color:'#ff9a3d',desc:'Shotgun - five pellets, close range'},
+ {id:'rifle',name:'RAPID RIFLE',unlock:31,price:550,dmg:11,rate:0.085,speed:940,pellets:1,spread:0.035,mag:45,color:'#7fd4ff',desc:'Full-auto bullet hose'},
+ {id:'rocket',name:'ROCKET LAUNCHER',unlock:41,price:750,dmg:85,rate:0.55,speed:580,pellets:1,spread:0,mag:10,color:'#a3b86b',explosive:true,desc:'Heavy splash-damage rockets'},
+ {id:'plasma',name:'PLASMA CANNON',unlock:51,price:950,dmg:24,rate:0.13,speed:900,pellets:2,spread:0.05,mag:36,color:'#c084fc',desc:'High-damage twin plasma streams'},
+ {id:'railgun',name:'RAILGUN',unlock:61,price:1200,dmg:120,rate:0.8,speed:1500,pellets:1,spread:0,mag:8,color:'#c9a8ff',pierce:true,desc:'Pierces everything in a line'},
+ {id:'ion',name:'ION LANCE',unlock:71,price:1450,dmg:46,rate:0.22,speed:1180,pellets:2,spread:0.02,mag:24,color:'#37f2ff',pierce:true,desc:'Piercing twin ion beams'},
+ {id:'voidreaper',name:'VOID REAPER',unlock:81,price:1750,dmg:58,rate:0.26,speed:860,pellets:3,spread:0.09,mag:22,color:'#e879f9',explosive:true,desc:'Void shells that burst on impact'},
+ {id:'suncannon',name:'SUN CANNON',unlock:91,price:2200,dmg:70,rate:0.3,speed:760,pellets:3,spread:0.07,mag:20,color:'#ffd23f',explosive:true,desc:'Miniature suns. Enough said.'}
 ];
 
 /* ---------- v5.0 coin tiers: each coin type is its own reward aspect ---------- */
@@ -304,6 +312,7 @@ function buyWeaponMod(weaponId,kind,key){
   if(purchaseBusy)return false;purchaseBusy=true;
   try{
     const m=weaponMods(weaponId);
+    if(!canBuyNow())return storeGate();
     if(kind==='track'){
       const track=WMOD_TRACKS.find(t=>t.id===key);if(!track)return false;
       const cost=wmodTrackCost(track,m[key]);if(cost===null||save.stars<cost)return false;
@@ -326,17 +335,38 @@ function highestReached(){return Math.max(save.unlocked,save.completed,1);}
    planetWeapon(ch) = weapon earned by finishing planet ch (landing next). */
 function planetWeapon(ch){return WEAPONS.find(w=>w.unlock===(ch+1)*10+1)||null;}
 function weaponForLevel(n){return WEAPONS.find(w=>w.unlock===n)||null;}
+/* v9.0: weapons are BOUGHT at the planet/crash store, never free.
+   A weapon becomes available to buy after its planet is completed
+   (completed >= unlock-1). Owned weapons from older saves carry over. */
+function ownedWeaponIds(){if(!Array.isArray(save.ownedWeapons))save.ownedWeapons=['bow'];return save.ownedWeapons;}
+function ownsWeapon(id){return ownedWeaponIds().includes(id)||(save.earlyWeapons||[]).includes(id);}
+function weaponAvailable(w){if(!w)return false;if(w.id==='bow')return true;
+  return save.won||save.completed>=w.unlock-1;}
 function weaponUnlocked(w){if(!w)return false;
   if((save.secretWeapons||[]).includes(w.id))return true;
-  if((save.earlyWeapons||[]).includes(w.id))return true;
-  return highestReached()>=w.unlock||save.won;}
+  return ownsWeapon(w.id);}
+let storeMode=null; // 'planet' | 'crash' | null - buying ONLY inside a store
+function canBuyNow(){return !!storeMode;}
+function storeGate(){banner='🛒 BUY AT THE PLANET STORE (after a boss) OR CRASH-SITE STORE (new planet)!';bannerT=2.6;return false;}
+function buyWeapon(id){
+  if(purchaseBusy)return false;purchaseBusy=true;
+  try{const w=WEAPONS.find(x=>x.id===id);if(!w)return false;
+    if(ownsWeapon(id)){save.weapon=id;persist();sayLine('keeper','equip',2.2);return true;}
+    if(!canBuyNow())return storeGate();
+    if(!weaponAvailable(w)){banner='🔒 '+w.name+' - finish '+(CHAPTERS[Math.floor((w.unlock-2)/10)].name)+' first, then buy it here!';bannerT=2.6;return false;}
+    if(save.stars<(w.price||0)){banner='NOT ENOUGH STARS - '+w.name+' costs ★ '+(w.price||0);bannerT=2.4;return false;}
+    save.stars-=(w.price||0);ownedWeaponIds().push(id);save.weapon=id;persist();
+    checkAchievements();sayLine('keeper','purchase',2.6);
+    banner='🔫 '+w.name+' BOUGHT + EQUIPPED!';bannerT=2.6;return true;
+  }finally{purchaseBusy=false;}
+}
 function upgradeCost(u){const lvl=save.upgrades[u.id]||0;if(lvl>=MAX_UPGRADE)return null;
   return Math.round(u.base*Math.pow(lvl+1,1.28)/10)*10;} // v6 gentler curve
 /* ---------- v8.0 suit classes (Damien's sheet) ---------- */
 const SUITS=[
  {id:'explorer',name:'EXPLORER',role:'Balanced',price:0,c1:'#e8edf5',c2:'#5b6b82',accent:'#38b6ff',
   hp:1,shield:1,speed:1,dmg:1,fuel:1,desc:'Balanced astronaut suit. Ready for anything.'},
- {id:'scout',name:'SCOUT',role:'Fast & Agile',price:300,c1:'#ef2b2b',c2:'#5e0a0a',accent:'#ff7847',
+ {id:'scout',name:'SCOUT',role:'Fast & Agile',price:300,c1:'#ff4757',c2:'#b91c1c',accent:'#ff7847',
   hp:0.9,shield:0.9,speed:1.16,dmg:1,fuel:1.15,desc:'+16% speed, +15% jet fuel. Lighter armor.'},
  {id:'engineer',name:'ENGINEER',role:'Utility & Tools',price:500,c1:'#f5b81e',c2:'#7a4a08',accent:'#ffd76a',
   hp:1,shield:1.1,speed:0.97,dmg:1.08,fuel:1.1,desc:'+8% damage, +10% shield/fuel. Gear costs -20%.'},
@@ -350,6 +380,7 @@ function buySuit(id){
   try{const su=suitById(id);if(!su||su.id!==id)return false;
     if(!Array.isArray(save.ownedSuits))save.ownedSuits=['explorer'];
     if(ownsSuit(id)){save.suit=id;persist();sayLine('keeper','equip',2.2);return true;}
+    if(!canBuyNow())return storeGate();
     if(save.stars<su.price)return false;
     save.stars-=su.price;save.ownedSuits.push(id);save.suit=id;persist();
     checkAchievements();sayLine('keeper','purchase',2.6);return true;
@@ -373,6 +404,7 @@ function buyGear(id){
   try{const g=gearById(id);if(!g)return false;
     if(!save.gear||typeof save.gear!=='object')save.gear={};
     if(save.gear[id])return true;
+    if(!canBuyNow())return storeGate();
     const cost=gearPrice(g);
     if(save.stars<cost)return false;
     save.stars-=cost;save.gear[id]=true;persist();
@@ -400,6 +432,7 @@ function buyItem(cat,id){
     if(!Array.isArray(save.owned[cat]))save.owned[cat]=[];
     if(ownsItem(cat,id)){save.equipped[cat]=id;persist();sayLine('keeper','equip',2.2);return true;}
     if(item.challengeOnly)return false; // earned in daily challenges, never sold
+    if(!canBuyNow())return storeGate();
     if(save.stars<item.price)return false;
     save.stars-=item.price;save.owned[cat].push(id);save.equipped[cat]=id;persist();checkAchievements();sayLine('keeper','purchase',2.6);return true;
   }finally{purchaseBusy=false;}
@@ -409,6 +442,7 @@ function buyUpgrade(id){
   if(purchaseBusy)return false;purchaseBusy=true;
   try{
     const u=UPGRADES.find(x=>x.id===id);if(!u)return false;
+    if(!canBuyNow())return storeGate();
     const cost=upgradeCost(u);if(cost===null||save.stars<cost)return false;
     save.stars-=cost;save.upgrades[id]=(save.upgrades[id]||0)+1;persist();checkAchievements();sayLine('keeper','purchase',2.6);return true;
   }finally{purchaseBusy=false;}
@@ -433,7 +467,7 @@ let save={unlocked:1,completed:0,deaths:0,score:0,playSeconds:0,won:false,ngPlus
   challenges:{records:{},streak:0,bestStreak:0,lastDailyDate:'',dailyDoneDate:'',totalClears:0},
   suit:'explorer',ownedSuits:['explorer'],gear:{},
   settings:{shake:true,aimAssist:true,reducedFx:false,leftHanded:false,buttonScale:1,buttonOpacity:0.92,
-    textScale:1,colorblind:false,perfAuto:true,voice:true,tts:false},tutorialDone:false};
+    textScale:1,colorblind:false,perfAuto:true,voice:true,tts:true},tutorialDone:false,ownedWeapons:['bow'],v9:true};
 try{
   let raw=localStorage.getItem(SAVE_KEY);
   if(!raw)raw=localStorage.getItem('jupiter_jumper_save_v1'); // migrate progress
@@ -442,7 +476,9 @@ try{
     save.owned=Object.assign({armor:['scout'],visor:['gold'],trail:['ember'],cape:['none'],emote:['wave']},s.owned||{});
     save.equipped=Object.assign({armor:'scout',visor:'gold',trail:'ember',cape:'none',emote:'wave'},s.equipped||{});
     save.upgrades=Object.assign({health:0,shield:0,damage:0,speed:0,jetpack:0},s.upgrades||{});
-    save.settings=Object.assign({shake:true,aimAssist:true,reducedFx:false,leftHanded:false,buttonScale:1,buttonOpacity:0.92,textScale:1,colorblind:false,perfAuto:true,voice:true,tts:false},s.settings||{});
+    save.settings=Object.assign({shake:true,aimAssist:true,reducedFx:false,leftHanded:false,buttonScale:1,buttonOpacity:0.92,textScale:1,colorblind:false,perfAuto:true,voice:true,tts:true},s.settings||{});
+    if(!s.v9){save.settings.tts=true;save.v9=true;} // v9: characters SAY their bubbles by default
+    save.ownedWeapons=Array.isArray(s.ownedWeapons)?s.ownedWeapons.slice():null;
     save.counters=Object.assign({kills:0,crits:0,dashes:0,emotes:0,secrets:0,starsEarned:0,bosses:0,replays:0,pieces:0,weaponPickups:0},s.counters||{});
     save.shipPieces=s.shipPieces||{};save.seenIntro=!!s.seenIntro;
     save.suit=s.suit||'explorer';save.ownedSuits=s.ownedSuits||['explorer'];save.gear=s.gear||{};
@@ -483,7 +519,7 @@ try{
   st.shake=st.shake!==false;st.aimAssist=st.aimAssist!==false;
   st.reducedFx=!!st.reducedFx;st.leftHanded=!!st.leftHanded;
   st.colorblind=!!st.colorblind;st.perfAuto=st.perfAuto!==false;
-  st.voice=st.voice!==false;st.tts=!!st.tts;
+  st.voice=st.voice!==false;st.tts=st.tts!==false;
   st.buttonScale=num(st.buttonScale,1,0.7,1.3);
   st.buttonOpacity=num(st.buttonOpacity,0.92,0.4,1);
   st.textScale=[1,1.15,1.3].includes(Number(st.textScale))?Number(st.textScale):1;
@@ -537,6 +573,13 @@ try{
     save.wmods=d;
   }else save.wmods=null;
 })();
+if(!Array.isArray(save.ownedWeapons)){
+  // Pre-v9 saves: weapons already reached were free - keep them owned.
+  save.ownedWeapons=WEAPONS.filter(w=>w.unlock<=Math.max(save.unlocked,save.completed,1)||save.won).map(w=>w.id);
+  for(const id of (save.earlyWeapons||[]))if(!save.ownedWeapons.includes(id))save.ownedWeapons.push(id);
+}
+save.ownedWeapons=save.ownedWeapons.filter(id=>WEAPONS.some(w=>w.id===id));
+if(!save.ownedWeapons.includes('bow'))save.ownedWeapons.unshift('bow');
 if(!save.wmods)save.wmods=defaultWmods();
 if(!weaponUnlocked(weaponById(save.weapon)))save.weapon='bow';
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
@@ -636,27 +679,26 @@ let perfLow=false;
 function reducedFx(){return !!(save.settings&&(save.settings.reducedFx||(save.settings.perfAuto&&perfLow)));}
 
 
-/* ---------- Audio: synthesized SFX + per-planet music (no files) ---------- */
-let AC=null,sfxGain=null,musicGain=null,voiceGain=null,noiseBuf=null;
+/* ---------- Audio: synthesized SFX + voices; beats are Damien's drop-in files ---------- */
+let AC=null,sfxGain=null,voiceGain=null,noiseBuf=null;
 function audio(){
   if(!AC){try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     sfxGain=AC.createGain();sfxGain.connect(AC.destination);
-    musicGain=AC.createGain();musicGain.connect(AC.destination);
     voiceGain=AC.createGain();voiceGain.connect(AC.destination);
     noiseBuf=AC.createBuffer(1,AC.sampleRate*0.6,AC.sampleRate);
     const d=noiseBuf.getChannelData(0);
     for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   }catch(e){}}
   if(AC&&AC.state==='suspended'){try{const pr=AC.resume();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}}
-  applyVolumes();startMusic();
+  applyVolumes();updateBeats();
   return AC;
 }
 function applyVolumes(){
   if(!AC)return;
   const m=save.muted?0:1;
   if(sfxGain)sfxGain.gain.value=m*(save.sfxVol===undefined?0.85:save.sfxVol);
-  if(musicGain)musicGain.gain.value=m*(save.musicVol===undefined?0.5:save.musicVol)*0.16;
+  updateBeats();
   if(voiceGain)voiceGain.gain.value=m*(save.voiceVol===undefined?0.8:save.voiceVol);
 }
 function tone(freq,dur,type,vol,slide,delay,dest){
@@ -724,87 +766,54 @@ const SFX={
   slam:()=>{noise(0.3,0.15,420);tone(64,0.32,'sine',0.16,-22);},
   tutorial:()=>[784,988,1175].forEach((f,i)=>tone(f,0.18,'triangle',0.07,0,i*0.1))
 };
-/* Background music v6.2: MYSTIC ASTRONAUT SPACE BEATS.
-   Synthesized loops only - deep sub bass, cosmic pads, echoing pentatonic
-   arpeggios, soft kick / hats / shaker beats. Root/scale/tempo per planet;
-   intensity rises for boss arenas, vaults and challenges, chills in menus.
-   Seamless: a lookahead scheduler lays eighth-note steps on the audio clock. */
-const MUSIC_MOODS=[
- {name:'Pluto Cryo Drift',root:110,scale:[0,3,7,10,12],tempo:72,wave:'sine'},
- {name:'Neptune Deep Current',root:98,scale:[0,2,7,9,12],tempo:80,wave:'sine'},
- {name:'Uranus Sideways Waltz',root:123.5,scale:[0,3,5,10,12],tempo:84,wave:'triangle'},
- {name:'Saturn Ring Chimes',root:130.8,scale:[0,4,7,11,12],tempo:88,wave:'triangle'},
- {name:'Jupiter Storm Temple',root:87.3,scale:[0,3,7,8,12],tempo:76,wave:'sawtooth'},
- {name:'Mars Dust Caravan',root:146.8,scale:[0,3,7,10,14],tempo:96,wave:'triangle'},
- {name:'Earth Home Signal',root:164.8,scale:[0,4,7,9,12],tempo:104,wave:'sine'},
- {name:'Venus Acid Mirage',root:138.6,scale:[0,2,6,9,12],tempo:92,wave:'sawtooth'},
- {name:'Mercury Solar Sprint',root:174.6,scale:[0,4,6,11,12],tempo:112,wave:'triangle'},
- {name:'Sun Heartbeat',root:196,scale:[0,4,7,11,14],tempo:118,wave:'sawtooth'}
-];
-let musicTimer=null,musicStep=0,musicNextT=0;
-function musicMood(){
-  if(['menu','chapters','shop','upgrades','armory','settings','tutorial','challenges'].includes(state))return MUSIC_MOODS[6];
-  if(!level)return MUSIC_MOODS[6];
-  return MUSIC_MOODS[Math.min(9,level.chapter)];
+/* v9.0: built-in music REMOVED (Damien). Drop-in beats by Damien:
+   put one looping audio file per planet in a music/ folder next to the
+   game (see BEATS-README.md). Missing files = graceful silence.
+   SFX and voices are unaffected. */
+const BEAT_TRACKS={
+  menu:'music/menu.mp3',
+  boss:'music/boss.mp3',
+  planets:['music/planet-pluto.mp3','music/planet-neptune.mp3','music/planet-uranus.mp3',
+    'music/planet-saturn.mp3','music/planet-jupiter.mp3','music/planet-mars.mp3',
+    'music/planet-earth.mp3','music/planet-venus.mp3','music/planet-mercury.mp3',
+    'music/planet-sun.mp3']};
+let beatAudio=null,beatKey='',beatFailed={},beatCheckT=0;
+function beatKeyForState(){
+  if(['menu','chapters','shop','upgrades','armory','suits','settings','tutorial','challenges','planetstore'].includes(state))return 'menu';
+  if(level&&level.door&&level.door.entered&&level.enemies.some(e=>e.type==='boss'&&!e.dead))return 'boss';
+  if(level)return 'planet'+Math.min(9,level.chapter);
+  return 'menu';
 }
-function musicIntensity(){
-  if(['menu','chapters','settings','tutorial'].includes(state))return 0.45;
-  if(['shop','upgrades','armory','challenges'].includes(state))return 0.55;
-  if(state==='cutscene')return 0.65;
-  if(level&&level.door&&level.door.entered&&level.enemies.some(e=>e.type==='boss'&&!e.dead))return 1.3;
-  if(level&&level.secretRoom&&level.secretRoom.entered)return 1.12;
-  if(level&&level.challenge)return 0.95;
-  return 0.85;
+function beatSrcFor(key){
+  if(key==='menu')return BEAT_TRACKS.menu;
+  if(key==='boss')return BEAT_TRACKS.boss;
+  return BEAT_TRACKS.planets[Number(key.slice(6))||0];
 }
-function startMusic(){
-  if(!AC||musicTimer||typeof setInterval==='undefined')return;
-  musicNextT=AC.currentTime+0.1;
-  musicTimer=setInterval(scheduleMusic,220);
+function stopBeats(){try{if(beatAudio){beatAudio.pause();beatAudio.removeAttribute('src');beatAudio.load&&beatAudio.load();}}catch(e){}
+  beatAudio=null;beatKey='';}
+function updateBeats(){
+  try{
+    if(save.muted||!(save.musicVol>0)){if(beatAudio)beatAudio.pause();return;}
+    const key=beatKeyForState(),src=beatSrcFor(key);
+    if(key===beatKey&&beatAudio){beatAudio.volume=clamp(save.musicVol,0,1)*0.8;
+      if(beatAudio.paused&&!beatFailed[key]){const pr=beatAudio.play();if(pr&&pr.catch)pr.catch(()=>{});}
+      return;}
+    if(beatFailed[key])return; // no file yet - silence, no retry spam
+    if(typeof Audio==='undefined')return;
+    stopBeats();beatKey=key;
+    const a=new Audio(src);a.loop=true;a.volume=clamp(save.musicVol,0,1)*0.8;a.preload='auto';
+    a.onerror=()=>{beatFailed[key]=true;if(beatAudio===a)stopBeats();};
+    beatAudio=a;
+    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{/* autoplay blocked or missing: stay silent */});
+  }catch(e){/* beats are optional - never break the game */}
 }
-function scheduleMusic(){
-  if(!AC)return;
-  if(save.muted||!(save.musicVol>0)){musicNextT=AC.currentTime+0.1;return;}
-  if(musicNextT<AC.currentTime-0.25)musicNextT=AC.currentTime+0.05;
-  const mood=musicMood(),inten=musicIntensity();
-  const spb=60/(mood.tempo*(inten>1.1?1.14:1))/2;
-  while(musicNextT<AC.currentTime+0.55){
-    const delay=Math.max(0,musicNextT-AC.currentTime);
-    const bar=Math.floor(musicStep/8)%4,step=musicStep%8;
-    const chord=[0,-2,3,-4][bar];
-    const semis=n=>mood.root*Math.pow(2,n/12);
-    if(step===0)tone(semis(chord)/2,spb*7.6,'sine',0.17,0,delay,musicGain);
-    if(step===6)tone(semis(chord+7)/2,spb*1.8,'sine',0.09,0,delay,musicGain);
-    if(inten>0.6&&(step===0||step===3))tone(56,0.18,'sine',0.15*inten,-20,delay,musicGain);
-    if(inten>1.1&&step===4)tone(56,0.16,'sine',0.13,-20,delay,musicGain);
-    if(step===0){
-      tone(semis(chord),spb*7.8,'triangle',0.038,0,delay,musicGain);
-      tone(semis(chord+mood.scale[1]),spb*7.8,'sine',0.03,0,delay,musicGain);
-      tone(semis(chord+7),spb*7.8,'triangle',0.034,0,delay,musicGain);
-      tone(semis(chord+mood.scale[3]+12),spb*7.4,'sine',0.016,0,delay,musicGain);
-    }
-    if(inten>0.6&&(step===2||step===6))noise(0.045,0.028*inten,6800,delay,musicGain,'highpass');
-    if(inten>1.0&&step===7)noise(0.04,0.02,7600,delay,musicGain,'highpass');
-    if(inten>0.75&&step%2===1)noise(0.07,0.012*inten,4200,delay,musicGain,'bandpass');
-    const arp=[0,4,2,5,3,5,2,4][step];
-    if(step%2===0||inten>0.9){
-      const f=semis(chord+mood.scale[arp%mood.scale.length]+12);
-      tone(f,spb*1.9,mood.wave,0.05,0,delay,musicGain);
-      tone(f,spb*1.4,'sine',0.018,0,delay+spb*0.75,musicGain);
-    }
-    if(step===7&&bar===3)
-      tone(semis(chord+24),spb*2.4,'sine',0.026,0,delay,musicGain);
-    if(step===2||step===6)
-      tone(semis(chord+mood.scale[(arp+2)%mood.scale.length]+19),spb*1.3,'sine',0.02,0,delay,musicGain);
-    musicStep++;musicNextT+=spb;
-  }
-}
-function cycleMusic(){
+function cycleMusic(){ // N key: beat volume
   const levels=[0,0.3,0.5,0.8,1];
   let i=levels.findIndex(v=>Math.abs(v-(save.musicVol||0))<0.01);
-  save.musicVol=levels[(i+1)%levels.length];persist();audio();applyVolumes();
+  save.musicVol=levels[(i+1)%levels.length];persist();applyVolumes();updateBeats();
   return save.musicVol;
 }
-function musicLabel(){return save.muted?'🔇 SOUND OFF':'🎵 MUSIC '+Math.round((save.musicVol||0)*100)+'%';}
+function musicLabel(){return save.muted?'🔇 SOUND OFF':'🎧 BEATS '+Math.round((save.musicVol||0)*100)+'%';}
 /* Haptics (guarded; Android wrapper grants VIBRATE permission) */
 function buzz(pattern){
   try{
@@ -968,12 +977,20 @@ function voiceSpeak(charId,line){
     if(save.muted||save.settings.voice===false||!(save.voiceVol>0))return false;
     const ch=characterVoice(charId),txt=String(line||'');
     if(!txt)return false;
-    if(save.settings.tts&&typeof speechSynthesis!=='undefined'&&
+    if(save.settings.tts!==false&&typeof speechSynthesis!=='undefined'&&
        typeof SpeechSynthesisUtterance!=='undefined'){
       try{
+        // Characters SAY exactly what's in the bubble (v9.0).
+        const clean=txt.replace(/[★🗝🏆📅⚔💬🚀🔫⬆🛒🔒✓▶◀↻☀💀🎯🔥👑🌟✨🎧🌑🌕💥💪💛☄️🪐☀️🌙👋]/g,'').replace(/\s+/g,' ').trim();
+        if(!clean)return false;
         speechSynthesis.cancel();
-        const u=new SpeechSynthesisUtterance(txt.replace(/[★🗝🏆📅⚔]/g,''));
+        const u=new SpeechSynthesisUtterance(clean);
         u.pitch=ch.ttsPitch;u.rate=ch.ttsRate;u.volume=clamp(save.voiceVol,0,1);
+        try{const vs=(speechSynthesis.getVoices&&speechSynthesis.getVoices())||[];
+          const en=vs.filter(v=>/^en/i.test(v.lang||''));
+          const pool=en.length?en:vs;
+          if(pool.length){let h=0;for(const c of String(charId))h=(h*31+c.charCodeAt(0))>>>0;
+            u.voice=pool[h%pool.length];}}catch(e){}
         speechSynthesis.speak(u);return true;
       }catch(e){/* fall through to synth voice */}
     }
@@ -1015,9 +1032,14 @@ function voiceSpeak(charId,line){
 }
 let speech={text:'',t:0,dur:0,age:0,speaker:'hero',name:'JUMPER',color:'#38b6ff'};
 let speechQueue=[];
+function cancelSpeech(){speechQueue.length=0;speech.t=0;
+  try{if(typeof speechSynthesis!=='undefined'&&speechSynthesis.cancel)speechSynthesis.cancel();}catch(e){}}
 function say(text,dur,speaker){
   const id=speaker||'hero',ch=characterVoice(id);
   const line=String(text||'');
+  // Don't stomp a bubble mid-line: queue behind it (max 3 waiting).
+  if(speech.text&&speech.t>0.45&&speech.speaker!==id&&speechQueue.length<3){
+    speechQueue.push({text:line,dur:dur,speaker:id});return line;}
   speech={text:line,t:dur||Math.max(2.4,Math.min(4.6,line.length*0.055)),
     dur:dur||Math.max(2.4,Math.min(4.6,line.length*0.055)),age:0,
     speaker:id,name:ch.name,color:ch.color};
@@ -1618,8 +1640,10 @@ function startLevel(n,opts){
     const rng=mulberry(n*999+13);
     for(let i=0;i<6;i++)level.enemies.push(makeEnemy(i%2?'drone':'walker',700+i*520,300,level.diff,rng,level.difficulty));
     runEnemies=level.enemies.length;}
-  introWeapon=WEAPONS.find(w=>w.unlock===n)||null;
-  if(introWeapon){save.weapon=introWeapon.id;const ew=effectiveWeapon(introWeapon.id);player.ammo=ew.mag;player.mag=ew.mag;persist();}
+  // v9.0: landing on a planet does NOT grant its weapon - it is for sale
+  // at the crash-site store. introWeapon = the for-sale weapon, if unowned.
+  const saleW=WEAPONS.find(w=>w.unlock===n)||null;
+  introWeapon=(saleW&&!ownsWeapon(saleW.id))?saleW:null;
   state='intro';
 }
 function beginPlay(){
@@ -1641,7 +1665,7 @@ function beginPlay(){
   else if(level.difficulty.pair===2)sayRandom('harder');
   else if(level.difficulty.pair===3)sayRandom('holy');
   else sayRandom('near');
-  if(introWeapon)say('New weapon: '+introWeapon.name+'! Oh, this is nice.',3.2);
+  if(introWeapon)say('Crash-site store is open! The '+introWeapon.name+' is for sale there - not free, bring stars!',3.6,'keeper');
   banner=(level.level===100?'FINAL LEVEL - SOLARIS':'CHAPTER '+(level.chapter+1)+' - '+level.theme.name)+'  |  LEVEL '+level.level;
   if(runDaily)say('Daily modifier: '+dailyModifier().name+'! '+dailyModifier().desc,3.4);
   bannerT=2.4;
@@ -1691,6 +1715,7 @@ function startCutscene(kind,fromLevel,toLevel){
   if(kind==='planetHop')sayRandom('rebuild');
 }
 function finishCutscene(){
+  cancelSpeech(); // skip = voices stop too
   if(!cutscene)return;
   const to=cutscene.toLevel,kind=cutscene.kind;cutscene=null;
   if(kind==='introCrash'){save.seenIntro=true;persist();}
@@ -2340,7 +2365,7 @@ function drawCutscene(){
       text(cs.pieces+'/10 ship pieces from '+fromTheme.name+
         (cs.pieces<10?'  •  missing pieces? Replay levels to find them!':'  •  PERFECT REBUILD!'),
         W/2,106,17,cs.pieces<10?'#ffd76a':'#6affc9');
-      if(cs.nextWeapon)text('🔓 BOSS REWARD - NEW WEAPON: '+cs.nextWeapon.name,W/2,134,18,cs.nextWeapon.color);
+      if(cs.nextWeapon)text('🛒 NEW WEAPON FOR SALE ON LANDING: '+cs.nextWeapon.name+'  ★ '+cs.nextWeapon.price,W/2,134,17,cs.nextWeapon.color);
     }else if(phase==='board'){
       // v8.0: hero walks to the rocket, climbs the ladder, gets in
       drawRealGround(fromTheme,false);
@@ -2370,7 +2395,7 @@ function drawCutscene(){
       ctx.restore();
       text('BOARDING THE ROCKET',W/2,74,36,'#ffffff');
       text('Up the ladder, into the cockpit...',W/2,106,16,'#bfe6ff');
-      if(cs.nextWeapon)text('🔓 NEW WEAPON ON LANDING: '+cs.nextWeapon.name,W/2,134,17,cs.nextWeapon.color);
+      if(cs.nextWeapon)text('🛒 CRASH STORE: '+cs.nextWeapon.name+' FOR SALE  ★ '+cs.nextWeapon.price,W/2,134,17,cs.nextWeapon.color);
     }else if(phase==='launch'){
       // v8.0: exterior shot - just the solid rocket launching off
       drawRealGround(fromTheme,false);
@@ -2515,7 +2540,7 @@ function drawCutscene(){
           ?'He climbed out of the cockpit - and sees a doorway ahead.'
           :'Out of the wreck on '+toTheme.name+' - a doorway ahead. Fuel and parts are out there!',
           W/2,104,16,'#bfe6ff');
-        if(cs.nextWeapon)text('🔓 PLANET REWARD - NEW WEAPON: '+cs.nextWeapon.name+'!',
+        if(cs.nextWeapon)text('🛒 PLANET DONE! BUY THE '+cs.nextWeapon.name+' AT THE STORE  ★ '+cs.nextWeapon.price+'!',
           W/2,132,19,cs.nextWeapon.color);
       }else{
         // walks through the doorway, shrinking into the light -> level
@@ -2703,34 +2728,6 @@ function replayLevel(){
   startLevel(level.level,{daily:runDaily});
 }
 
-function makeRewardChoices(lv){
-  const rng=mulberry(lv*31337+7);
-  const variants=VARIANT_WEAPONS.filter(v=>!(save.secretWeapons||[]).includes(v.id));
-  const v=variants.length?variants[Math.floor(rng()*variants.length)]:VARIANT_WEAPONS[lv%VARIANT_WEAPONS.length];
-  const nextBase=WEAPONS.find(w=>!weaponUnlocked(w));
-  const choices=[
-    {kind:'variant',id:v.id,name:v.name,desc:v.desc+' - PERMANENT',cost:120+lv*2,color:v.color}];
-  if(nextBase)choices.push({kind:'early',id:nextBase.id,name:nextBase.name,
-    desc:'Unlock early (normally Lv '+nextBase.unlock+') - PERMANENT',cost:220+lv*3,color:nextBase.color});
-  else choices.push({kind:'stars',id:'cache',name:'STAR CACHE',desc:'+180 ★ bonus points',cost:0,color:'#ffd23f'});
-  const track=WMOD_TRACKS[Math.floor(rng()*WMOD_TRACKS.length)];
-  choices.push({kind:'mod',id:track.id,name:weaponById(save.weapon).name+' '+track.name,
-    desc:track.desc+' (one bar)',cost:90+lv,color:'#ff9ad5'});
-  return choices;
-}
-function chooseReward(i){
-  if(!lastResult||lastResult.choiceDone)return false;
-  const c=lastResult.choices[i];if(!c)return false;
-  if(save.stars<c.cost){SFX.deny();banner='NOT ENOUGH POINTS - pick a cheaper reward or CONTINUE';bannerT=2.4;return false;}
-  save.stars-=c.cost;
-  if(c.kind==='variant'){if(!save.secretWeapons.includes(c.id))save.secretWeapons.push(c.id);save.weapon=c.id;}
-  else if(c.kind==='early'){if(!save.earlyWeapons.includes(c.id))save.earlyWeapons.push(c.id);save.weapon=c.id;}
-  else if(c.kind==='stars'){save.stars+=180;}
-  else if(c.kind==='mod'){const m=weaponMods(save.weapon);
-    if(m[c.id]<5)m[c.id]+=1;else save.stars+=c.cost;}
-  lastResult.choiceDone=true;completeT=0;persist();SFX.buy();buzz([35,30,60]);sayLine('keeper','reward',2.8);
-  banner='✓ '+c.name+' - yours!';bannerT=2.6;checkAchievements();return true;
-}
 function levelPar(){return level.boss?170:85+level.difficulty.pair*22+level.chapter*4;}
 function completeLevel(){
   if(level.challenge){completeChallenge();return;}
@@ -2750,9 +2747,8 @@ function completeLevel(){
   if(runDaily&&save.daily.date!==todayKey()){dailyBonus=150;save.daily={date:todayKey(),done:true};
     save.counters.dailyDone=(save.counters.dailyDone||0)+1;}
   completeT=0;
-  const rewardChoices=makeRewardChoices(level.level);
   lastResult={firstClear:firstClear,rating:rating,time:levelTime,kills:runKills,enemies:runEnemies,score:runScore,
-    stars:runStars,par:par,bestTime:rec.bestTime,dailyBonus:dailyBonus,choices:rewardChoices,choiceDone:false,coins:Object.assign({},runCoins)};
+    stars:runStars,par:par,bestTime:rec.bestTime,dailyBonus:dailyBonus,planetComplete:!!level.boss,coins:Object.assign({},runCoins)};
   runScore=0;
   earnStars(Math.round(((40+level.level)*level.difficulty.star)+(firstClear?Math.round(30*level.difficulty.star):0)+(level.boss?Math.round(80*(1+level.chapter*0.15)):0))*(save.hardMode?1.5:1)+dailyBonus);
   save.completed=Math.max(save.completed,level.level);
@@ -2887,7 +2883,7 @@ function update(dt){
   if(state==='complete'){
     completeT+=dt;updateParticles(dt);
     // No 'Next Level' button (Damien v4.0): first clears flow on automatically.
-    if(lastResult&&!lastResult.challenge&&lastResult.firstClear&&lastResult.choiceDone&&completeT>2.6)advance();
+    if(lastResult&&!lastResult.challenge&&lastResult.firstClear&&!lastResult.planetComplete&&completeT>2.6)advance();
     return;
   }
   if(state!=='playing'){updateParticles(dt);return;}
@@ -3648,8 +3644,30 @@ function drawTerrainRidge(theme,cam){
 }
 function drawBackground(theme,cam){
   const grad=ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,theme.sky[0]);grad.addColorStop(0.55,theme.sky[1]);grad.addColorStop(1,'#020617');
+  grad.addColorStop(0,theme.sky[0]);grad.addColorStop(0.52,theme.sky[1]);
+  grad.addColorStop(0.82,shade(theme.sky[1],52));grad.addColorStop(1,shade(theme.ground,-8));
   ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  // v9.0 stylized sun rays + puffy cartoon clouds + confetti sparkles
+  if(!reducedFx()){
+    ctx.save();ctx.globalAlpha=0.13;ctx.fillStyle='#ffffff';
+    ctx.translate(W-168,122);ctx.rotate(time*0.03);
+    for(let i=0;i<10;i++){ctx.rotate(Math.PI/5);
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(760,-46);ctx.lineTo(760,46);ctx.closePath();ctx.fill();}
+    ctx.restore();
+    for(let i=0;i<6;i++){
+      const cx=((i*263+90-cam*0.1)%1250+1250)%1250-140;
+      const cy=66+((i*71)%150)+Math.sin(time*0.6+i*2)*5;
+      puffyCloud(cx,cy,0.75+(i%3)*0.24,0.5);
+    }
+    for(let i=0;i<26;i++){
+      const sx=((i*173+40-cam*0.16)%1100+1100)%1100-60,sy=36+((i*89)%330);
+      ctx.save();ctx.translate(sx,sy);ctx.rotate(time*1.4+i);
+      ctx.fillStyle=['#ffd23f','#ff6ad5','#6affc9','#7dd3fc'][i%4];
+      ctx.globalAlpha=0.5+0.4*Math.sin(time*3+i*2);
+      ctx.fillRect(-4.5,-1.4,9,2.8);ctx.fillRect(-1.4,-4.5,2.8,9);ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  }
   // nebula glows in planet accent + orange counter-glow
   for(const nb of [[190,120,300,theme.accent],[790,90,260,'#f97316'],[520,300,340,theme.accent]]){
     const ng=ctx.createRadialGradient(nb[0],nb[1],8,nb[0],nb[1],nb[2]);
@@ -3766,10 +3784,10 @@ function drawBackground(theme,cam){
   drawWeather(theme,cam);
   // sun-side directional light wash + vignette (realistic grade)
   const lw=ctx.createLinearGradient(0,0,W,H);
-  lw.addColorStop(0,'rgba(255,244,214,.13)');lw.addColorStop(0.45,'rgba(255,244,214,0)');lw.addColorStop(1,'rgba(2,6,24,.34)');
+  lw.addColorStop(0,'rgba(255,244,214,.13)');lw.addColorStop(0.45,'rgba(255,244,214,0)');lw.addColorStop(1,'rgba(60,10,110,.18)');
   ctx.fillStyle=lw;ctx.fillRect(0,0,W,H);
   const vg2=ctx.createRadialGradient(W/2,H/2,H*0.42,W/2,H/2,H*0.92);
-  vg2.addColorStop(0,'rgba(0,0,0,0)');vg2.addColorStop(1,'rgba(0,0,12,.4)');
+  vg2.addColorStop(0,'rgba(0,0,0,0)');vg2.addColorStop(1,'rgba(20,4,60,.26)');
   ctx.fillStyle=vg2;ctx.fillRect(0,0,W,H);
   // glowing horizon line
   ctx.save();ctx.shadowColor=theme.accent;ctx.shadowBlur=14;
@@ -3783,8 +3801,8 @@ function drawPlatform(pl,theme){
   ctx.fillStyle='rgba(0,0,0,.42)';rr(x+7,y+13,pl.w,h,10);ctx.fill();
   ctx.fillStyle='rgba(0,0,0,.3)';rr(x+3,y+7,pl.w,h,10);ctx.fill();
   const g=ctx.createLinearGradient(0,y,0,y+h);
-  g.addColorStop(0,shade(theme.ground,44));g.addColorStop(0.32,theme.ground);
-  g.addColorStop(0.72,shade(theme.ground,-30));g.addColorStop(1,'#04060e');
+  g.addColorStop(0,shade(theme.ground,74));g.addColorStop(0.3,theme.ground);
+  g.addColorStop(0.74,shade(theme.ground,-26));g.addColorStop(1,shade(theme.ground,-74));
   ctx.fillStyle=g;
   ctx.beginPath();
   ctx.moveTo(x+3,y);ctx.lineTo(x+pl.w-3,y);ctx.lineTo(x+pl.w-11,y+h-6);
@@ -4743,57 +4761,51 @@ function drawHUD(){
   ctx.moveTo(mouse.x,mouse.y+5);ctx.lineTo(mouse.x,mouse.y+17);ctx.stroke();
 }
 function button(x,y,w,h,label,fn,color,size){
+  // v9.0 vibrant stylized: chunky glossy candy buttons, thick outline
   const hover=mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
-  const press=hover&&mouse.down,dy=press?3:(hover?-1.5:0);
+  const press=hover&&mouse.down,dy=press?3:(hover?-2:0);
   const face=color||'#38b6ff',fc=face.startsWith('#')?face:'#38b6ff';
-  ctx.fillStyle='rgba(0,0,0,.62)';rr(x,y+6,w,h,15);ctx.fill(); // cast shadow
-  // metal bezel
-  const bz=ctx.createLinearGradient(0,y+dy,0,y+dy+h);
-  bz.addColorStop(0,'#d7e2ef');bz.addColorStop(0.3,'#7e90a8');bz.addColorStop(0.72,'#39485e');bz.addColorStop(1,'#141e30');
-  ctx.fillStyle=bz;rr(x,y+dy,w,h,15);ctx.fill();
-  // glass face
-  const g=ctx.createLinearGradient(0,y+dy+2,0,y+dy+h-2);
-  g.addColorStop(0,shade(fc,66));g.addColorStop(0.34,fc);g.addColorStop(0.78,shade(fc,-42));g.addColorStop(1,shade(fc,-78));
-  ctx.fillStyle=g;rr(x+2.4,y+dy+2.4,w-4.8,h-4.8,12.5);ctx.fill();
-  // brushed lines + top gloss + bottom bounce
-  ctx.save();rr(x+2.4,y+dy+2.4,w-4.8,h-4.8,12.5);ctx.clip();
-  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;
-  for(let ly=y+dy+6;ly<y+dy+h-4;ly+=5){ctx.beginPath();ctx.moveTo(x+4,ly);ctx.lineTo(x+w-4,ly);ctx.stroke();}
-  const gl=ctx.createLinearGradient(0,y+dy,0,y+dy+h*0.55);
-  gl.addColorStop(0,'rgba(255,255,255,.52)');gl.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle=gl;ctx.fillRect(x,y+dy,w,h*0.55);
-  ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(x+6,y+dy+h-6,w-12,2.2);
+  ctx.fillStyle='rgba(10,4,40,.65)';rr(x,y+7,w,h,16);ctx.fill();
+  const g=ctx.createLinearGradient(0,y+dy,0,y+dy+h);
+  g.addColorStop(0,shade(fc,88));g.addColorStop(0.42,fc);
+  g.addColorStop(0.82,shade(fc,-34));g.addColorStop(1,shade(fc,-66));
+  ctx.fillStyle=g;rr(x,y+dy,w,h,16);ctx.fill();
+  ctx.strokeStyle='#160a3d';ctx.lineWidth=3.4;rr(x,y+dy,w,h,16);ctx.stroke();
+  ctx.save();rr(x+2,y+dy+2,w-4,h-4,14);ctx.clip();
+  const gl=ctx.createLinearGradient(0,y+dy,0,y+dy+h*0.6);
+  gl.addColorStop(0,'rgba(255,255,255,.62)');gl.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=gl;ctx.fillRect(x,y+dy,w,h*0.6);
+  ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x+8,y+dy+h-7,w-16,3);
+  // diagonal shine stripe
+  ctx.fillStyle='rgba(255,255,255,.20)';
+  ctx.beginPath();ctx.moveTo(x+w*0.18,y+dy+h);ctx.lineTo(x+w*0.42,y+dy);
+  ctx.lineTo(x+w*0.58,y+dy);ctx.lineTo(x+w*0.34,y+dy+h);ctx.closePath();ctx.fill();
   ctx.restore();
-  if(hover){ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2;rr(x+1,y+dy+1,w-2,h-2,14);ctx.stroke();}
-  // corner rivets
-  ctx.fillStyle='rgba(240,248,255,.9)';
-  for(const rv of [[x+8,y+dy+8],[x+w-8,y+dy+8],[x+8,y+dy+h-8],[x+w-8,y+dy+h-8]])blob(rv[0],rv[1],1.7,'rgba(240,248,255,.9)');
+  if(hover){ctx.strokeStyle='#ffffff';ctx.lineWidth=2.6;rr(x+1.5,y+dy+1.5,w-3,h-3,15);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(10,4,40,.9)';ctx.shadowBlur=0;ctx.shadowOffsetY=2;
   textFit(label,x+w/2,y+dy+h/2+(size?size*0.36:7),size||19,'#ffffff','center',900,w-16);
+  ctx.restore();
   clickRegions.push({x:x,y:y,w:w,h:h,fn:fn});
 }
 
 
 function panel(x,y,w,h,color){
-  ctx.fillStyle='rgba(0,0,0,.58)';rr(x+5,y+9,w,h,22);ctx.fill();
-  // brushed-metal frame
-  const fz=ctx.createLinearGradient(x,y,x+w,y+h);
-  fz.addColorStop(0,'#8fa5bd');fz.addColorStop(0.35,'#39485e');fz.addColorStop(0.7,'#1c2a42');fz.addColorStop(1,'#5d6f88');
-  ctx.fillStyle=fz;rr(x,y,w,h,22);ctx.fill();
-  // dark glass interior
+  // v9.0 vibrant stylized: deep violet glass, neon edge, top gloss
+  ctx.fillStyle='rgba(8,2,36,.62)';rr(x+5,y+9,w,h,22);ctx.fill();
   const g=ctx.createLinearGradient(0,y,0,y+h);
-  g.addColorStop(0,'rgba(16,38,76,.96)');g.addColorStop(0.45,'rgba(6,20,48,.96)');g.addColorStop(1,'rgba(2,8,26,.98)');
-  ctx.fillStyle=g;rr(x+3,y+3,w-6,h-6,19);ctx.fill();
-  ctx.save();rr(x+3,y+3,w-6,h-6,19);ctx.clip();
-  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
-  for(let ly=y+8;ly<y+h-6;ly+=6){ctx.beginPath();ctx.moveTo(x+5,ly);ctx.lineTo(x+w-5,ly);ctx.stroke();}
-  const gl=ctx.createLinearGradient(0,y,0,y+64);
-  gl.addColorStop(0,'rgba(255,255,255,.2)');gl.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle=gl;ctx.fillRect(x,y,w,64);
-  // accent edge light
-  ctx.strokeStyle=color||'rgba(140,210,255,.85)';ctx.lineWidth=2.2;rr(x+3,y+3,w-6,h-6,19);ctx.stroke();
+  g.addColorStop(0,'rgba(76,29,149,.96)');g.addColorStop(0.4,'rgba(30,27,120,.96)');
+  g.addColorStop(1,'rgba(10,10,52,.98)');
+  ctx.fillStyle=g;rr(x,y,w,h,22);ctx.fill();
+  ctx.save();rr(x,y,w,h,22);ctx.clip();
+  const gl=ctx.createLinearGradient(0,y,0,y+70);
+  gl.addColorStop(0,'rgba(255,255,255,.30)');gl.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=gl;ctx.fillRect(x,y,w,70);
+  ctx.fillStyle='rgba(236,72,153,.16)';
+  ctx.beginPath();ctx.moveTo(x+w*0.55,y+h);ctx.lineTo(x+w*0.8,y);ctx.lineTo(x+w,y);
+  ctx.lineTo(x+w*0.78,y+h);ctx.closePath();ctx.fill();
   ctx.restore();
-  ctx.fillStyle='rgba(240,248,255,.9)';
-  for(const rv of [[x+13,y+13],[x+w-13,y+13],[x+13,y+h-13],[x+w-13,y+h-13]])blob(rv[0],rv[1],2.1,'rgba(240,248,255,.9)');
+  ctx.strokeStyle=color||'rgba(125,211,252,.95)';ctx.lineWidth=3;rr(x,y,w,h,22);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.4;rr(x+3,y+3,w-6,h-6,19);ctx.stroke();
 }
 
 function drawCoverHero(){
@@ -4838,14 +4850,14 @@ function drawMenu(){
   drawBackground(CHAPTERS[4],time*22);
   drawCoverHero();
   const tg=ctx.createLinearGradient(0,96,0,196);
-  tg.addColorStop(0,'#ffffff');tg.addColorStop(0.4,'#7fd4ff');tg.addColorStop(1,'#2470e0');
+  tg.addColorStop(0,'#ffffff');tg.addColorStop(0.38,'#67e8f9');tg.addColorStop(0.72,'#38b6ff');tg.addColorStop(1,'#7c3aed');
   const jg=ctx.createLinearGradient(0,150,0,214);
-  jg.addColorStop(0,'#fff7c8');jg.addColorStop(0.5,'#ffd76a');jg.addColorStop(1,'#f07a1e');
+  jg.addColorStop(0,'#fff7c8');jg.addColorStop(0.42,'#ffd23f');jg.addColorStop(0.78,'#fb923c');jg.addColorStop(1,'#ec4899');
   ctx.save();ctx.textAlign='center';ctx.lineJoin='round';
   ctx.font='900 '+Math.round(74*Math.min(textScaleFactor(),1.15))+'px "Segoe UI Rounded","Segoe UI",system-ui,sans-serif';
   ctx.fillStyle='rgba(23,42,92,.55)';
   ctx.fillText('JUPITER',W/2+90,150);ctx.fillText('JUMPER',W/2+90,216);
-  ctx.strokeStyle='#17305e';ctx.lineWidth=9;
+  ctx.strokeStyle='#160a3d';ctx.lineWidth=11;
   ctx.strokeText('JUPITER',W/2+90,142);ctx.strokeText('JUMPER',W/2+90,208);
   ctx.fillStyle=tg;ctx.fillText('JUPITER',W/2+90,142);
   ctx.fillStyle=jg;ctx.fillText('JUMPER',W/2+90,208);
@@ -4853,9 +4865,9 @@ function drawMenu(){
   ctx.save();ctx.beginPath();ctx.rect(W/2-190,92,560,34);ctx.clip();
   ctx.fillText('JUPITER',W/2+90,142);ctx.restore();
   ctx.restore();
-  text('JUMP BEYOND LIMITS',W/2+90,238,20,'#7dd3fc');
+  text('JUMP BEYOND LIMITS',W/2+90,238,20,'#ff9ad5');
   backingPlate(W/2+90,252,560,52,0.62);
-  textFit('A PLATFORMING ADVENTURE FROM PLUTO TO THE SUN  •  V8.1',W/2+90,260,14.5,'#ffffff','center',900,540);
+  textFit('A PLATFORMING ADVENTURE FROM PLUTO TO THE SUN  •  V9.0',W/2+90,260,14.5,'#ffffff','center',900,540);
   textFit('★ '+totalRatingStars()+'/300  •  🚀 '+totalShipPieces()+'/100 pieces  •  '+completionPct()+'% complete  •  🏆 '+save.achievements.length+'/'+ACHIEVEMENTS.length,W/2+90,282,13.5,'#ffe98a','center',900,540);
   starBalance(28,42,'left');
   backingPlate(W-92,20,164,28,0.66);text('A DAMICORE GAME',W-18,26,13,'#c9e4ff','right');
@@ -4863,9 +4875,9 @@ function drawMenu(){
   const cont=Math.min(save.unlocked,TOTAL_LEVELS);
   button(W/2-40,298,360,48,(save.unlocked>1?'▶ CONTINUE - LEVEL '+cont:'▶ START - LEVEL 1'),()=>startJourney(cont),'#6affc9');
   button(W/2-40,352,174,44,'CHAPTERS',()=>{returnState='menu';state='chapters';});
-  button(W/2+146,352,174,44,'★ SHOP',()=>{returnState='menu';state='shop';},'#ffd76a');
+  button(W/2+146,352,174,44,'★ LOCKER',()=>{returnState='menu';state='shop';},'#ffd76a');
   button(W/2-40,402,174,44,'🔫 ARMORY',()=>{returnState='menu';armoryWeapon=weaponById(save.weapon).id&&WEAPONS.some(w=>w.id===save.weapon)?save.weapon:(variantById(save.weapon)?variantById(save.weapon).base:'bow');state='armory';},'#ff9ad5');
-  button(W/2+146,402,174,44,'⬆ UPGRADES',()=>{returnState='menu';state='upgrades';},'#6affc9');
+  button(W/2+146,402,174,44,'🛒 PLANET STORE',()=>openPlanetStore(save.completed>=10?'planet':'crash','menu'),'#6affc9',14);
   const fc=featuredChallenge(),dailyDone=save.challenges.dailyDoneDate===todayKey();
   button(W/2-40,452,174,42,'📅 DAILY #'+fc+(dailyDone?' ✓':''),()=>startChallenge(fc,{daily:true}),'#ffd76a',15);
   button(36,352,174,42,'🧑‍🚀 SUITS',()=>{returnState='menu';state='suits';},'#7dd3fc',15);
@@ -4874,7 +4886,7 @@ function drawMenu(){
   button(W/2+146,452,174,42,'⚙ SETTINGS',()=>{returnState='menu';state='settings';},'#54d8ff',15);
   button(36,452,174,42,'🎓 HOW TO PLAY',()=>{returnState='menu';tutorialPage=0;state='tutorial';},'#6affc9',15);
   textFit('📅 Featured #'+fc+': '+challengeDef(fc).name+'  •  '+dailyModifier().name+
-    '  •  🔥 streak '+save.challenges.streak+'d',W/2+90,510,12.5,'#ffd76a','center',900,700);
+    '  •  🔥 streak '+save.challenges.streak+'d',W/2+90,506,12.5,'#ffd76a','center',900,700);
   drawBannerText(510,15,'#ffd76a');
   backingPlate(W/2,522,924,28,0.78);
   textFit('A/D move • SPACE jump (double-tap = double jump) • HOLD F jetpack • K dash • CLICK shoot • Q weapon • E emote',W/2,528,12,'#ffffff','center',900,900);
@@ -5024,13 +5036,13 @@ function drawChallengeComplete(){
     button(W/2-262,by,248,48,'🏆 ALL 50 CLEAR!',()=>{selectedChallenge=c.index;state='challenges';},'#ffd76a',15);
   button(W/2+14,by,248,48,'↻ REPLAY',()=>replayLevel(),'#ffd76a');
   button(W/2-262,by+60,164,42,'🏆 CHALLENGES',()=>{selectedChallenge=c.index;state='challenges';},'#ff9ad5',13);
-  button(W/2-82,by+60,164,42,'★ SHOP',()=>{returnState='complete';state='shop';},'#ffd76a',14);
+  button(W/2-82,by+60,164,42,'★ LOCKER',()=>{returnState='complete';state='shop';},'#ffd76a',14);
   button(W/2+98,by+60,164,42,'MAIN MENU',()=>{state='menu';},'#54d8ff',14);
   drawBannerText(516,14.5,'#ffd76a');
 }
 function drawShop(){
   drawBackground(CHAPTERS[3],time*10);
-  text('★ STAR SHOP ★',W/2,50,38,'#ffd76a');
+  text(storeMode?'★ STAR SHOP ★':'★ LOCKER (equip owned)',W/2,50,36,'#ffd76a');
   starBalance(28,42,'left');
   if(speech.text&&speech.t>0&&speech.speaker==='keeper')
     text('💬 NOVA: '+visibleSpeechText(),W/2,76,14.5,'#ff9ad5');
@@ -5101,7 +5113,9 @@ function drawShop(){
 }
 function drawUpgrades(){
   drawBackground(CHAPTERS[6],time*10);
-  text('⬆ STAT UPGRADES',W/2,52,38,'#6affc9');
+  text(storeMode?'⬆ STAT UPGRADES':'⬆ STATS (VIEW ONLY)',W/2,52,36,'#6affc9');
+  if(!storeMode){backingPlate(W/2,512,880,26,0.9);
+    textFit('🛒 Level up ONLY at the PLANET STORE after a boss, or the CRASH-SITE STORE on a new planet!',W/2,518,13,'#ffd76a','center',900,860);}
   starBalance(28,42,'left');
   const st=stats();
   backingPlate(W/2,75,700,30,0.7);
@@ -5181,8 +5195,8 @@ function drawIntro(){
     textFit('defeat '+(boss?boss.name:'the boss')+' - the exit door opens on the far side!',W/2,390,16,'#ffb3a8','center',900,610);
   }
   if(introWeapon){
-    textFit('🔓 NEW WEAPON: '+introWeapon.name,W/2,level.boss?414:372,20,introWeapon.color,'center',900,610);
-    textFit(introWeapon.desc+'  (Q to switch)',W/2,level.boss?436:396,14,'#eef6ff','center',900,610);
+    textFit('🛒 FOR SALE AT CRASH STORE: '+introWeapon.name+'  ★ '+introWeapon.price,W/2,level.boss?414:372,18,introWeapon.color,'center',900,610);
+    textFit(introWeapon.desc+'  (buy it - weapons are not free!)',W/2,level.boss?436:396,14,'#eef6ff','center',900,610);
   }
   const pc2=shipPieceCount(level.chapter);
   textFit(save.shipPieces[level.level]?'🚀 Ship piece collected here ✓  ('+pc2+'/10 '+theme.name+')'
@@ -5190,7 +5204,9 @@ function drawIntro(){
     W/2,level.boss?458:442,15,save.shipPieces[level.level]?'#6affc9':'#7dd3fc','center',900,610);
   if(level.secretRoom){backingPlate(W/2,468,680,26,0.88);
     textFit('🗝 SECRET VAULT here: find the key, carry it BACK to the locked door, beat the mini-boss!',W/2,474,13,'#ffd23f','center',900,660);}
-  button(W/2-150,486,300,48,'▶ LAUNCH',()=>beginPlay(),'#6affc9');
+  if(level.level%10===1&&!level.challenge)
+    button(W/2-330,486,300,48,'🛒 CRASH-SITE STORE',()=>openPlanetStore('crash','intro'),'#ffd76a',16);
+  button(level.level%10===1?W/2+30:W/2-150,486,300,48,'▶ LAUNCH',()=>beginPlay(),'#6affc9');
 }
 function drawEmoteWheel(){
   drawWorld();drawHUD();
@@ -5242,23 +5258,102 @@ function drawPaused(){
   button(W/2-160,240,320,50,'▶ RESUME',()=>{state='playing';},'#6affc9');
   button(W/2-160,298,154,46,'↻ REPLAY',()=>replayLevel(),'#ffd76a');
   button(W/2+6,298,154,46,'🔫 ARMORY',()=>{returnState='paused';armoryWeapon=weaponById(save.weapon).id&&WEAPONS.some(w=>w.id===save.weapon)?save.weapon:(variantById(save.weapon)?variantById(save.weapon).base:'bow');state='armory';},'#ff9ad5');
-  button(W/2-160,352,154,46,'★ SHOP',()=>{returnState='paused';state='shop';},'#ffd76a');
-  button(W/2+6,352,154,46,'⬆ UPGRADES',()=>{returnState='paused';state='upgrades';},'#6affc9');
+  button(W/2-160,352,154,46,'★ LOCKER',()=>{returnState='paused';state='shop';},'#ffd76a');
+  button(W/2+6,352,154,46,'⬆ STATS (VIEW)',()=>{returnState='paused';state='upgrades';},'#6affc9',13);
   button(W/2-160,406,154,44,'⚙ SETTINGS',()=>{returnState='paused';state='settings';});
   if(level.challenge)
     button(W/2+6,406,154,44,'🏆 CHALLENGES',()=>{selectedChallenge=level.challenge.index;state='challenges';},'#ff9ad5',13);
   else button(W/2+6,406,154,44,'CHAPTERS',()=>{returnState='menu';state='chapters';});
   backingPlate(W/2,471,760,30,0.82);textFit('SPACE jump • DOUBLE-TAP SPACE = double jump • HOLD F jetpack • K dash • Q weapon • E emote',W/2,478,13.5,'#e6f5ff','center',900,740);
 }
+/* v9.0 PLANET STORE / CRASH-SITE STORE: the ONLY place to level up stats
+   and buy weapons (Damien). Planet store opens after beating a planet
+   boss; crash-site store opens where you crash on a new planet. */
+let storeReturn='menu';
+function openPlanetStore(mode,ret){
+  storeMode=mode||'planet';storeReturn=ret||'menu';state='planetstore';
+  say(mode==='crash'
+    ?'Crash-site store open! Buy stats and weapons with your stars, hero!'
+    :'Planet complete! Nova\'s planet store is open - level up and buy your next weapon!',
+    3.4,'keeper');
+}
+function closePlanetStore(next){
+  const ret=storeReturn;storeMode=null;
+  if(next==='continue'){advance();return;}
+  state=ret;
+}
+function drawPlanetStore(){
+  const ch=level?level.chapter:Math.min(9,Math.floor(save.completed/10));
+  drawBackground(CHAPTERS[ch],time*10);
+  const crash=storeMode==='crash';
+  text(crash?'🛒 CRASH-SITE STORE':'🏆 PLANET STORE',W/2,44,36,crash?'#ffd76a':'#6affc9');
+  starBalance(28,42,'left');
+  backingPlate(W/2,66,920,30,0.85);
+  textFit((crash?'You crashed on '+CHAPTERS[ch].name+'. ':'Planet complete! ')+
+    'Level up stats + BUY weapons here - weapons are never free. One tap = one buy.',
+    W/2,73,14,'#ffffff','center',900,900);
+  if(speech.text&&speech.t>0&&speech.speaker==='keeper')
+    text('💬 NOVA: '+visibleSpeechText(),W/2,94,13.5,'#ff9ad5');
+  // LEFT: stat level-ups
+  panel(28,106,430,300,'rgba(106,255,201,.65)');
+  text('⬆ LEVEL UP STATS',243,132,18,'#6affc9');
+  UPGRADES.forEach((u,i)=>{
+    const y=146+i*50,lvl=save.upgrades[u.id]||0,cost=upgradeCost(u);
+    text(u.icon+' '+u.name,48,y+22,14,'#ffffff','left');
+    for(let pI=0;pI<MAX_UPGRADE;pI++){
+      ctx.fillStyle=pI<lvl?u.color:'rgba(255,255,255,.22)';
+      rr(48+pI*17,y+28,13,10,3);ctx.fill();}
+    text('LV '+lvl,232,y+38,12,'#d9efff','left');
+    if(cost!==null)button(330,y+4,104,36,'★ '+cost,()=>{
+      if(buyUpgrade(u.id)){SFX.buy();
+        if(player){const s2=stats();player.maxHp=s2.maxHp;player.maxShield=s2.maxShield;player.maxFuel=s2.fuel;}
+      }else{SFX.deny();banner='NOT ENOUGH STARS!';bannerT=2;}
+    },save.stars>=cost?'#6affc9':'#5c6e8a',14);
+    else text('MAX',382,y+28,15,'#6affc9');
+  });
+  // RIGHT: buy weapons
+  panel(474,106,458,300,'rgba(255,154,213,.65)');
+  text('🔫 BUY WEAPONS (not free!)',703,132,18,'#ff9ad5');
+  WEAPONS.forEach((w,i)=>{
+    const col=i%2,row=Math.floor(i/2),x=490+col*222,y=146+row*50;
+    const owned=ownsWeapon(w.id),avail=weaponAvailable(w),eq=save.weapon===w.id;
+    const label=eq?'✓ '+w.name:owned?'EQUIP '+w.name.split(' ')[0]
+      :avail?w.name.split(' ')[0]+' ★'+w.price:'🔒 '+CHAPTERS[Math.floor((w.unlock-2)/10)].name;
+    button(x,y,210,42,label,()=>{
+      if(buyWeapon(w.id)){SFX.buy();selectWeapon(w.id);
+        if(player){const ew=effectiveWeapon(w.id);player.mag=ew.mag;player.ammo=ew.mag;}}
+      else SFX.deny();
+    },eq?'#6affc9':owned?'#54d8ff':avail&&save.stars>=w.price?'#ffd76a':'#5c6e8a',12.5);
+  });
+  const nextW=WEAPONS.find(w=>!ownsWeapon(w.id)&&weaponAvailable(w));
+  backingPlate(703,392,430,26,0.85);
+  textFit(nextW?('Next weapon: '+nextW.name+' - ★ '+nextW.price+' - '+nextW.desc)
+    :'Every available weapon is yours. Finish the next planet for more!',
+    703,398,12.5,'#ffe9b8','center',900,414);
+  // bottom row: other store sections + leave
+  button(28,420,200,44,'★ STAR SHOP',()=>{returnState='planetstore';state='shop';},'#ffd76a',15);
+  button(240,420,200,44,'🔫 ARMORY + GEAR',()=>{returnState='planetstore';
+    armoryWeapon=WEAPONS.some(w=>w.id===save.weapon)?save.weapon:'bow';state='armory';},'#ff9ad5',14);
+  button(452,420,200,44,'🧑‍🚀 SUITS',()=>{returnState='planetstore';state='suits';},'#7dd3fc',15);
+  if(storeReturn==='complete')
+    button(664,420,268,44,'CONTINUE ▶ FLY ON',()=>closePlanetStore('continue'),'#6affc9',16);
+  else
+    button(664,420,268,44,storeReturn==='intro'?'◀ BACK TO LANDING':'◀ BACK',()=>closePlanetStore(),'#6affc9',15);
+  drawBannerText(492,14.5,'#ffd76a');
+  backingPlate(W/2,512,920,28,0.85);
+  textFit('Earn stars from coins, enemies, bosses, challenges and vaults. Spend them here!',W/2,518,13,'#ffffff','center',900,900);
+}
 function drawComplete(){
   if(level.challenge&&lastResult&&lastResult.challenge){drawChallengeComplete();return;}
   drawWorld();drawHUD();
   ctx.fillStyle='rgba(2,5,18,.78)';ctx.fillRect(0,0,W,H);
-  text('LEVEL '+level.level+' CLEAR!',W/2,58,40,'#6affc9');
-  const r=lastResult||{rating:1,time:levelTime,kills:runKills,enemies:runEnemies,score:0,stars:runStars,par:levelPar(),bestTime:levelTime,dailyBonus:0,choices:makeRewardChoices(level.level),choiceDone:false,coins:runCoins};
+  const planetDone=!!level.boss;
+  text(planetDone?('🏆 '+level.theme.name+' COMPLETE!'):('LEVEL '+level.level+' CLEAR!'),
+    W/2,62,40,planetDone?'#ffd76a':'#6affc9');
+  const r=lastResult||{rating:1,time:levelTime,kills:runKills,enemies:runEnemies,score:0,stars:runStars,par:levelPar(),bestTime:levelTime,dailyBonus:0,planetComplete:planetDone,coins:runCoins};
   for(let i=0;i<3;i++){
     const pop=1+Math.max(0,Math.sin(time*4-i))*0.08;
-    ctx.save();ctx.translate(W/2-56+i*56,96);ctx.scale(pop,pop);
+    ctx.save();ctx.translate(W/2-56+i*56,104);ctx.scale(pop,pop);
     ctx.shadowColor='#ffd76a';ctx.shadowBlur=i<r.rating?22:0;
     starShape(0,0,23,Math.sin(time*2+i)*0.12);
     ctx.fillStyle=i<r.rating?'#ffd76a':'rgba(255,255,255,.22)';ctx.fill();
@@ -5267,51 +5362,40 @@ function drawComplete(){
   const coins=r.coins||runCoins;
   textFit('TIME '+fmtTime(r.time)+' (par '+fmtTime(r.par)+')  •  ENEMIES '+r.kills+'/'+r.enemies+
     '  •  SHIP PIECE '+(save.shipPieces[level.level]?'✓':'✗ missed')+
-    '  •  POINTS ★ +'+runStars+'  Balance ★ '+save.stars,W/2,132,14,'#ffffff','center',900,920);
+    '  •  POINTS ★ +'+runStars+'  Balance ★ '+save.stars,W/2,142,14,'#ffffff','center',900,920);
   textFit('🟤 Bronze x'+(coins.bronze||0)+' (+2)   ⚪ Silver x'+(coins.silver||0)+' (+5)   🟡 Gold x'+(coins.gold||0)+' (+12)   ★ Star Tokens x'+(coins.star||0)+' (+25)',
-    W/2,154,13.5,'#ffe9b8','center',900,920);
-  // Upgrade your character with points (one tap = one bar)
-  text('⬆ UPGRADE YOUR CHARACTER  (spend points, one tap = one bar)',W/2,180,15,'#6affc9');
-  UPGRADES.forEach((u,i)=>{
-    const x=52+i*174,lvl=save.upgrades[u.id]||0,cost=upgradeCost(u);
-    const label=cost===null?u.icon+' MAX':u.icon+' '+u.name.split(' ')[0]+' Lv'+lvl+'  ★'+cost;
-    button(x,190,164,38,label,()=>{
-      if(buyUpgrade(u.id)){SFX.buy();
-        if(player){const s2=stats();player.maxHp=s2.maxHp;player.maxShield=s2.maxShield;player.maxFuel=s2.fuel;}
-      }else{SFX.deny();banner='NOT ENOUGH POINTS!';bannerT=2;}
-    },cost!==null&&save.stars>=cost?'#6affc9':'#5c6e8a',12.5);
-  });
-  // Choose your new weapon with your points
-  const planetW=level.boss?planetWeapon(level.chapter):null;
-  text(planetW?('🔓 PLANET COMPLETE - NEW WEAPON ON LANDING: '+planetW.name+'!')
-    :(r.choiceDone?'✓ WEAPON REWARD CHOSEN':'🔫 CHOOSE YOUR NEW WEAPON  (spend points - permanent!)'),
-    W/2,250,16,planetW?planetW.color:'#ff9ad5');
-  (r.choices||[]).forEach((c,i)=>{
-    const x=52+i*292;
-    panel(x,262,280,100,r.choiceDone?'rgba(106,255,201,.5)':'rgba(255,154,213,.65)');
-    textFit(c.name,x+140,286,16,c.color,'center',900,236);
-    wrapTextPx(c.desc,248,12).slice(0,2).forEach((ln,li)=>text(ln,x+140,306+li*17,12,'#eef6ff'));
-    button(x+52,328,176,30,r.choiceDone?'—':(c.cost===0?'FREE!':'★ '+c.cost+' POINTS'),()=>{
-      chooseReward(i);
-    },!r.choiceDone&&save.stars>=c.cost?'#ffd76a':'#5c6e8a',13.5);
-  });
-  if(r.firstClear&&r.choiceDone){
-    const dest=level.boss?'Rebuilding rocket → flying to the next planet...':'Continuing to Level '+(level.level+1)+'...';
-    text('▶ '+dest,W/2,378,15,'#6affc9');
-    bar(W/2-180,386,360,8,clamp(completeT/2.6,0,1),'#6affc9','');
-  }else if(r.firstClear){
-    text('Pick a weapon reward above, or CONTINUE when ready.',W/2,380,14,'#bfe6ff');
+    W/2,166,13.5,'#ffe9b8','center',900,920);
+  panel(W/2-360,186,720,150,planetDone?'rgba(255,215,106,.75)':'rgba(106,255,201,.5)');
+  if(planetDone){
+    const pw=planetWeapon(level.chapter);
+    text('🛒 PLANET STORE IS OPEN!',W/2,224,24,'#ffd76a');
+    textFit('Level up your stats and BUY your next weapon with your stars.',W/2,254,16,'#ffffff','center',900,680);
+    if(pw&&!ownsWeapon(pw.id))
+      textFit('Now for sale: '+pw.name+'  ★ '+pw.price+'  -  '+pw.desc,W/2,284,16,pw.color,'center',900,680);
+    else text('Every weapon so far is yours. Spend stars on stats, gear and style!',W/2,284,15,'#bfe6ff');
+    text('Weapons are bought, never free. Nova is waiting!',W/2,314,14,'#ff9ad5');
   }else{
-    text('Replay clear! Upgrade, choose a weapon, or head out:',W/2,380,14,'#bfe6ff');
+    text('★ Points banked!',W/2,224,24,'#6affc9');
+    textFit('No upgrades or weapons after normal levels.',W/2,256,16,'#ffffff','center',900,680);
+    textFit('Beat the '+level.theme.name+' boss to open the PLANET STORE,',W/2,286,15,'#bfe6ff','center',900,680);
+    textFit('or shop at the CRASH-SITE STORE when you land on a new planet.',W/2,312,15,'#bfe6ff','center',900,680);
   }
-  button(W/2-262,398,248,44,'↻ REPLAY LEVEL',()=>replayLevel(),'#ffd76a');
-  button(W/2+14,398,248,44,'CONTINUE ▶',()=>{
-    if(r.firstClear)advance();else{returnState='menu';state='chapters';}
-  },'#6affc9');
-  button(W/2-262,450,164,40,'🔫 ARMORY',()=>{returnState='complete';armoryWeapon=WEAPONS.some(w=>w.id===save.weapon)?save.weapon:(variantById(save.weapon)?variantById(save.weapon).base:'bow');state='armory';},'#ff9ad5',14);
-  button(W/2-82,450,164,40,'⬆ UPGRADES',()=>{returnState='complete';state='upgrades';},'#6affc9',14);
-  button(W/2+98,450,164,40,'CHAPTERS',()=>{returnState='menu';state='chapters';},'#54d8ff',14);
-  drawBannerText(516,14.5,'#ffd76a');
+  if(r.firstClear&&!planetDone){
+    text('▶ Continuing to Level '+(level.level+1)+'...',W/2,362,15,'#6affc9');
+    bar(W/2-180,370,360,8,clamp(completeT/2.6,0,1),'#6affc9','');
+  }
+  if(planetDone)
+    button(W/2-330,392,320,52,'🛒 PLANET STORE',()=>openPlanetStore('planet','complete'),'#ffd76a',18);
+  button(planetDone?W/2+10:W/2-262,392,planetDone?320:248,52,'↻ REPLAY LEVEL',()=>replayLevel(),'#54d8ff',16);
+  if(!planetDone)
+    button(W/2+14,392,248,52,'CONTINUE ▶',()=>{
+      if(r.firstClear)advance();else{returnState='menu';state='chapters';}
+    },'#6affc9',16);
+  else
+    button(W/2-160,456,320,44,'CONTINUE ▶ REBUILD + FLY',()=>advance(),'#6affc9',15);
+  if(!planetDone)
+    button(W/2-110,456,220,40,'CHAPTERS',()=>{returnState='menu';state='chapters';},'#54d8ff',14);
+  drawBannerText(520,14.5,'#ffd76a');
 }
 function drawDead(){
   if(level.challenge){
@@ -5324,7 +5408,7 @@ function drawDead(){
     text('You kept the ★ '+runStars+' points you earned this run.',W/2,282,15,'#ffe98a');
     button(W/2-170,300,340,52,'↻ RETRY CHALLENGE',()=>replayLevel(),'#6affc9');
     button(W/2-170,362,164,46,'🏆 CHALLENGES',()=>{selectedChallenge=level.challenge.index;state='challenges';},'#ff9ad5',14);
-    button(W/2+6,362,164,46,'⬆ UPGRADES',()=>{returnState='dead';state='upgrades';},'#6affc9',14);
+    button(W/2+6,362,164,46,'⬆ STATS (VIEW)',()=>{returnState='dead';state='upgrades';},'#6affc9',14);
     button(W/2-170,418,340,44,'MAIN MENU',()=>{state='menu';});
     return;
   }
@@ -5333,7 +5417,7 @@ function drawDead(){
   text('You kept the ★ '+runStars+' stars you earned this run.',W/2,256,16,'#ffe98a');
   button(W/2-160,276,320,54,'↻ RESPAWN AT CHECKPOINT',()=>respawn(),'#6affc9');
   button(W/2-160,340,154,48,'↻ REPLAY LEVEL',()=>replayLevel(),'#ffd76a',15);
-  button(W/2+6,340,154,48,'⬆ UPGRADES',()=>{returnState='dead';state='upgrades';},'#6affc9');
+  button(W/2+6,340,154,48,'⬆ STATS (VIEW)',()=>{returnState='dead';state='upgrades';},'#6affc9');
   button(W/2-160,396,320,44,'CHAPTER SELECT',()=>{returnState='menu';state='chapters';});
 }
 function drawVictory(){
@@ -5361,7 +5445,7 @@ function drawVictory(){
   button(W/2-105,396,210,52,'NEW GAME+',()=>{
     save.ngPlus++;save.unlocked=1;save.completed=0;persist();startLevel(1);
   },'#6affc9');
-  button(W/2+120,396,210,52,'★ SHOP',()=>{returnState='victory';state='shop';},'#ffd76a');
+  button(W/2+120,396,210,52,'🛒 PLANET STORE',()=>openPlanetStore('planet','victory'),'#ffd76a',15);
   text('New Game+ keeps your stars, skins and upgrades - every world gets deadlier.',W/2,482,15,'#ffdf9e');
   text('A DAMICORE GAME',W/2,514,14,'#c9a86a');
 }
@@ -5394,13 +5478,16 @@ function drawArmory(){
   starBalance(28,42,'left');
   if(speech.text&&speech.t>0&&speech.speaker==='keeper')
     text('💬 NOVA: '+visibleSpeechText(),W/2,70,13.5,'#ff9ad5');
-  else textFit('Customize every weapon: skins, power bars, elements, trails. One tap = one buy.',W/2,70,13.5,'#e6f5ff','center',900,900);
+  else textFit(storeMode?'Customize weapons + buy the planet weapon. One tap = one buy.':'Browse/equip owned gear. Buying happens at the PLANET / CRASH-SITE STORE.',W/2,70,13.5,'#e6f5ff','center',900,900);
   // weapon selector
   WEAPONS.forEach((w,i)=>{
     const x=24+i*92,unlocked=weaponUnlocked(w);
-    button(x,82,84,40,unlocked?w.name.split(' ')[0]:'🔒 LV'+w.unlock,
-      ()=>{if(unlocked){armoryWeapon=w.id;selectWeapon(w.id);}else{banner='🔒 '+w.name+' - finish planet '+(Math.floor((w.unlock-1)/10))+' to unlock (Lv '+w.unlock+')';bannerT=2.4;}},
-      armoryWeapon===w.id?'#ff9ad5':unlocked?'#54d8ff':'#5c6e8a',11);
+    const avail=weaponAvailable(w);
+    button(x,82,84,40,unlocked?w.name.split(' ')[0]:avail?'★ '+w.price:'🔒 '+CHAPTERS[Math.floor((w.unlock-2)/10)].name,
+      ()=>{if(unlocked){armoryWeapon=w.id;selectWeapon(w.id);}
+        else if(avail){if(buyWeapon(w.id)){armoryWeapon=w.id;selectWeapon(w.id);SFX.buy();}else SFX.deny();}
+        else{banner='🔒 '+w.name+' - finish '+CHAPTERS[Math.floor((w.unlock-2)/10)].name+', then BUY it at the store (★ '+w.price+')';bannerT=2.6;}},
+      armoryWeapon===w.id?'#ff9ad5':unlocked?'#54d8ff':avail?'#ffd76a':'#5c6e8a',11);
   });
   const w=weaponById(armoryWeapon),ew=effectiveWeapon(armoryWeapon),m=weaponMods(armoryWeapon);
   // live preview
@@ -5493,7 +5580,7 @@ const TUTORIAL=[
    'MOUSE aim + CLICK / FIRE button - shoot (auto-aim on touch)',
    'Q / ⇄ - switch weapon    1-9,0 - pick weapon directly    T / 🪝 - grapple hook',
    'R - reload early. Watch for CRIT hits and damage numbers!',
-   'Start with the Star Bow - a NEW WEAPON at the end of every planet!',
+   'Start with the Star Bow. Weapons are BOUGHT, never free!',
    'Weapon crates in levels = temporary super weapons.',
    '⚠ Stingers flash before dashing - dodge! Brutes slam - jump!']},
  {title:'🎓 FLIGHT SCHOOL 3/4 - THE MISSION',lines:[
@@ -5501,11 +5588,11 @@ const TUTORIAL=[
    'Collect 10 pieces per planet, beat the boss through the doorway,',
    'rebuild in the arena, fly on... and crash again. Classic.',
    'Coins: Bronze +2, Silver +5, Gold +12, Star Token +25.',
-   'End of level: upgrade your character + CHOOSE a weapon reward.',
+   'Level up + buy weapons ONLY at planet / crash-site stores.',
    '🗝 Secret vaults: find the key, carry it BACK, beat the mini-boss!']},
  {title:'🎓 FLIGHT SCHOOL 4/4 - GET STRONGER',lines:[
-   '★ Shop: armor skins, visors, trails, capes, emotes (E = emote wheel)',
-   '⬆ Upgrades: health / shield / damage / speed / jetpack bars',
+   '★ Locker: equip skins/visors/trails/capes/emotes (E = emote wheel)',
+   '🛒 Planet store (after boss) + crash store: stats & weapons',
    '🔫 Armory: weapon skins, power bars, elements, bullet trails',
    'Difficulty per planet: 1-2 easy ... 9-10 near-impossible (beatable!)',
    '📅 Daily challenge has a modifier: double stars, low gravity...',
@@ -5541,7 +5628,7 @@ function drawSettings(){
   panel(56,72,520,404,'rgba(84,216,255,.55)');
   const st=save.settings;
   let ry=90;const rstep=24;
-  settingRow(ry,'🎵 Music volume',Math.round(save.musicVol*100)+'%',
+  settingRow(ry,'🎧 Beat volume',Math.round(save.musicVol*100)+'%',
     ()=>{save.musicVol=clamp(Math.round((save.musicVol-0.1)*10)/10,0,1);persist();applyVolumes();},
     ()=>{save.musicVol=clamp(Math.round((save.musicVol+0.1)*10)/10,0,1);persist();applyVolumes();});ry+=rstep;
   settingRow(ry,'🔊 SFX volume',Math.round(save.sfxVol*100)+'%',
@@ -5554,9 +5641,9 @@ function drawSettings(){
   toggleRow(ry,'🗣 Character voices',st.voice!==false,()=>{
     st.voice=st.voice===false;persist();
     if(st.voice)say('Voices on! Everybody talks now!',2.4,'announcer');});ry+=rstep;
-  toggleRow(ry,'🤖 Real TTS voices',!!st.tts,()=>{
-    st.tts=!st.tts;persist();
-    say(st.tts?'Real text to speech on!':'Synth voices on!',2.4,'keeper');});ry+=rstep;
+  toggleRow(ry,'🗣 Say the bubbles (TTS)',st.tts!==false,()=>{
+    st.tts=st.tts===false;persist();
+    say(st.tts?'Real voices on! We say what is in the bubble!':'Bubble voices off. Synth blips only.',2.6,'keeper');});ry+=rstep;
   toggleRow(ry,'🔇 Mute all',save.muted,()=>{save.muted=!save.muted;persist();applyVolumes();});ry+=rstep;
   toggleRow(ry,'📳 Vibration',save.haptics!==false,()=>{save.haptics=save.haptics===false;persist();if(save.haptics)buzz(30);});ry+=rstep;
   toggleRow(ry,'📺 Screen shake',st.shake,()=>{st.shake=!st.shake;persist();});ry+=rstep;
@@ -5609,6 +5696,7 @@ function draw(){
   if(state==='menu')drawMenu();
   else if(state==='chapters')drawChapters();
   else if(state==='challenges')drawChallenges();
+  else if(state==='planetstore')drawPlanetStore();
   else if(state==='shop')drawShop();
   else if(state==='upgrades')drawUpgrades();
   else if(state==='armory')drawArmory();
@@ -5637,6 +5725,7 @@ function loop(ts){
     if(save.settings.perfAuto&&fpsEma<42&&!perfLow){perfLow=true;
       banner='⚡ Performance mode ON (auto) - effects reduced for smoothness';bannerT=2.6;}
     else if(perfLow&&fpsEma>56)perfLow=false;}
+  beatCheckT+=dt;if(beatCheckT>1){beatCheckT=0;updateBeats();}
   update(dt);draw();
   requestAnimationFrame(loop);
 }
@@ -5657,10 +5746,11 @@ if(typeof window!=='undefined')window.JJ={
   sayAs:sayAs,sayLine:sayLine,sayBoss:sayBoss,sayWarden:sayWarden,queueSay:queueSay,
   voiceSpeak:voiceSpeak,characterVoice:characterVoice,dialogueLineCount:dialogueLineCount,
   tickSpeech:tickSpeech,visibleSpeechText:visibleSpeechText,getSpeechQueue:()=>speechQueue,
-  SFX:SFX,audio:audio,cycleMusic:cycleMusic,musicMood:musicMood,
-  getMusicState:()=>({timer:!!musicTimer,step:musicStep,vol:save.musicVol,muted:save.muted,
-    mood:musicMood().name,intensity:musicIntensity(),beats:true}),
-  MUSIC_MOODS:MUSIC_MOODS,musicIntensity:musicIntensity,scheduleMusic:scheduleMusic,
+  SFX:SFX,audio:audio,cycleMusic:cycleMusic,
+  BEAT_TRACKS:BEAT_TRACKS,updateBeats:updateBeats,beatKeyForState:beatKeyForState,
+  getBeatState:()=>({key:beatKey,playing:!!(beatAudio&&!beatAudio.paused),
+    failed:Object.assign({},beatFailed),vol:save.musicVol,muted:save.muted}),
+  getMusicState:()=>({removed:true,beats:true,vol:save.musicVol,muted:save.muted}),
   startLevel:startLevel,beginPlay:beginPlay,update:update,draw:draw,replayLevel:replayLevel,
   WMOD_SKINS:WMOD_SKINS,WMOD_TRACKS:WMOD_TRACKS,WMOD_ELEMENTS:WMOD_ELEMENTS,WMOD_TRAILS:WMOD_TRAILS,
   buyWeaponMod:buyWeaponMod,effectiveWeapon:effectiveWeapon,weaponMods:weaponMods,wmodTrackCost:wmodTrackCost,
@@ -5674,7 +5764,10 @@ if(typeof window!=='undefined')window.JJ={
   getCutscenePhase:()=>cutscene?cutscenePhaseAt(cutscene.kind,cutscene.t):null,
   advance:advance,syncTouchVisibility:syncTouchVisibility,
   COIN_TIERS:COIN_TIERS,VARIANT_WEAPONS:VARIANT_WEAPONS,variantById:variantById,
-  makeRewardChoices:makeRewardChoices,chooseReward:chooseReward,grantSecretReward:grantSecretReward,
+  grantSecretReward:grantSecretReward,buyWeapon:buyWeapon,ownsWeapon:ownsWeapon,
+  weaponAvailable:weaponAvailable,canBuyNow:canBuyNow,openPlanetStore:openPlanetStore,
+  closePlanetStore:closePlanetStore,drawPlanetStore:drawPlanetStore,getStoreMode:()=>storeMode,
+  cancelSpeech:cancelSpeech,
   isDoubleTap:isDoubleTap,getHasKey:()=>hasKey,setHasKey:v=>{hasKey=v;},getRunCoins:()=>runCoins,
   getSave:()=>save,getState:()=>state,getLevel:()=>level,getPlayer:()=>player,
   dailyModifier:dailyModifier,DAILY_MODS:DAILY_MODS,reducedFx:reducedFx,

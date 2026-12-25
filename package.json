@@ -1,5 +1,5 @@
 {
-  "description": "Jupiter Jumper - realistic astronaut platformer shooter. Pluto to the Sun, 100 campaign levels + 50 challenges. A Damicore game.",
+  "description": "Jupiter Jumper - vibrant stylized astronaut platformer shooter. Pluto to the Sun, 100 campaign levels + 50 challenges, planet store, spoken dialogue, drop-in beats. A Damicore game.",
   "engines": {
     "node": ">=18"
   },
@@ -10,5 +10,5 @@
   "scripts": {
     "start": "node server.js"
   },
-  "version": "8.1.0"
+  "version": "9.0.0"
 }
