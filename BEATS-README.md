@@ -1,48 +1,46 @@
-# Jupiter Jumper — Your Beats (v9.0)
+# Jupiter Jumper — Your Beats (v9.2)
 
-The built-in music is **gone**. The game now plays **your beats** — one
-looping track per planet, plus a menu track and a boss track. If a file
-is missing, that part of the game is simply silent (sound effects and
-character voices still work). No replacement music was generated.
+**Your new beat is in, edited your way.** Damien's `New_Project__1.wav`
+(28s) replaced the old beat. It was trimmed to a clean ~24-second loop
+(silence at the start/end removed, click-free fades, loudness balanced
+under voices/SFX) and edited:
 
-## Files to give us
+## Per-planet octave edits
 
-Send one audio file for each of these (any you have — missing ones stay
-silent until you send them):
+Each planet plays your beat at a different pitch — dark and low on
+Pluto, rising brighter toward the Sun (tempo preserved):
 
-| File name | Plays |
-|---|---|
-| `menu.mp3` | Menus, shop/store, settings, challenges board |
-| `boss.mp3` | Inside boss arenas |
-| `planet-pluto.mp3` | Pluto levels 1–10 |
-| `planet-neptune.mp3` | Neptune levels 11–20 |
-| `planet-uranus.mp3` | Uranus levels 21–30 |
-| `planet-saturn.mp3` | Saturn levels 31–40 |
-| `planet-jupiter.mp3` | Jupiter levels 41–50 |
-| `planet-mars.mp3` | Mars levels 51–60 |
-| `planet-earth.mp3` | Earth levels 61–70 |
-| `planet-venus.mp3` | Venus levels 71–80 |
-| `planet-mercury.mp3` | Mercury levels 81–90 |
-| `planet-sun.mp3` | The Sun levels 91–100 |
+| Planet | File | Pitch edit |
+|---|---|---|
+| Pluto | `planet-pluto.mp3` | -12 semitones (full octave down) |
+| Neptune | `planet-neptune.mp3` | -10 |
+| Uranus | `planet-uranus.mp3` | -8 |
+| Saturn | `planet-saturn.mp3` | -6 |
+| Jupiter | `planet-jupiter.mp3` | -4 |
+| Mars | `planet-mars.mp3` | -2 |
+| Earth | `planet-earth.mp3` | original pitch |
+| Venus | `planet-venus.mp3` | +2 |
+| Mercury | `planet-mercury.mp3` | +4 |
+| The Sun | `planet-sun.mp3` | +6 |
 
-## Format guidance
+## Boss + menu
 
-- **Format:** MP3 is best (small + plays everywhere). OGG/WAV also work
-  if you tell us — the file names above just need to match.
-- **Length:** 30 seconds to 2 minutes, made to **loop seamlessly**
-  (end flows back into the start — no long silence at either end).
-- **Volume:** normal mastered volume; the game plays beats at up to
-  80% and has a **Beat volume** slider in Settings (also the `N` key).
-- **Size:** keep each file under ~5 MB if you can, so the game loads fast.
+- **`boss.mp3`** — your beat **one octave down into deep bass**
+  (-12 semitones + bass boost) with **faster tempo baked in (1.18x)**.
+  Plays in every boss arena.
+- **`menu.mp3`** — relaxed edit (-2 semitones, slightly slower).
+- **`beat.mp3`** — base version, used as fallback.
 
-## How they get into the game
+## Adaptive tempo still applies on top
 
-1. Send Kevin the files (chat upload is fine) and say which planet each
-   one is for — or name them exactly as above.
-2. They go into a `music/` folder next to the game:
-   - **Web/Render:** `music/planet-pluto.mp3` etc. in the repo — live on
-     the next deploy.
-   - **Windows:** drop them in the `music/` folder in the game folder.
-   - **Android:** they get baked into the next APK build.
-3. That's it — the game switches tracks automatically per planet,
-   menu, and boss fight, and loops your beat.
+- Just walking: **0.85x** · enemies near: **1.0x** · combat: **1.08x**
+- Close to dead: **1.24x to 1.42x** · boss arenas: **1.16x** extra
+- Smooth ramps, pitch preserved, ducks while characters talk.
+- Beat volume in Settings or the `N` key.
+
+## Replacing beats later
+
+Send Kevin a new file and say what it's for (boss / menu / a planet /
+all planets). It replaces the matching file in `music/` — web/Render on
+next deploy, Windows in the game folder, Android baked into the APK.
+MP3/WAV/OGG all fine; a clean loop, 8s-2min, normal mastered volume.

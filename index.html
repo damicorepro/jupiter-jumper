@@ -40,7 +40,12 @@
 <div class="touch" id="touchUtil"><button id="tEmote" aria-label="Emotes">&#9786;<small>EMOTE</small></button><button id="tWeapon" aria-label="Switch weapon">&#8646;<small>WEAPON</small></button><button id="tDash" aria-label="Dash">&#10148;<small>DASH</small></button><button id="tGrapple" aria-label="Grapple hook (hold)">&#129693;<small>HOOK</small></button><button id="tSettings" aria-label="Settings">&#9881;<small>SETUP</small></button></div>
 <script>
 'use strict';
-/* ================= JUPITER JUMPER v9.0 =================
+/* ================= JUPITER JUMPER v9.2 =================
+   v9.2: DAMIEN'S NEW BEAT replaces the old one, edited per planet at
+   a different octave/pitch (Pluto -12 semitones rising to Sun +6),
+   menu relaxed (-2), and BOSS = octave-down bass (-12) with faster
+   baked tempo (1.18x) + bass boost. ADAPTIVE TEMPO stays on top:
+   slower walking (0.85x), normal combat, faster close to dead.
    v9.0: VIBRANT STYLIZED redesign (Fortnite-style design language, original
    art): bold saturated colors, clean glossy shapes, chunky UI. Progression
    FIXED: NO upgrade/weapon choice after normal levels - stat level-ups and
@@ -766,18 +771,23 @@ const SFX={
   slam:()=>{noise(0.3,0.15,420);tone(64,0.32,'sine',0.16,-22);},
   tutorial:()=>[784,988,1175].forEach((f,i)=>tone(f,0.18,'triangle',0.07,0,i*0.1))
 };
-/* v9.0: built-in music REMOVED (Damien). Drop-in beats by Damien:
-   put one looping audio file per planet in a music/ folder next to the
-   game (see BEATS-README.md). Missing files = graceful silence.
-   SFX and voices are unaffected. */
+/* v9.2: Damien's NEW beat (New_Project__1.wav) replaces the v9.1 beat.
+   Per-planet octave edits: Pluto -12, Neptune -10, Uranus -8, Saturn -6,
+   Jupiter -4, Mars -2, Earth 0, Venus +2, Mercury +4, Sun +6 semitones
+   (pitch-shifted, tempo preserved). Menu -2 relaxed. Boss: -12 octave
+   bass + 1.18x baked tempo + bass boost. Shared beat.mp3 = base/Earth
+   fallback. Adaptive tempo (slow walking, fast close to dead) applies
+   on top of every file. SFX/voices unaffected. */
 const BEAT_TRACKS={
+  shared:'music/beat.mp3',
   menu:'music/menu.mp3',
   boss:'music/boss.mp3',
   planets:['music/planet-pluto.mp3','music/planet-neptune.mp3','music/planet-uranus.mp3',
     'music/planet-saturn.mp3','music/planet-jupiter.mp3','music/planet-mars.mp3',
     'music/planet-earth.mp3','music/planet-venus.mp3','music/planet-mercury.mp3',
     'music/planet-sun.mp3']};
-let beatAudio=null,beatKey='',beatFailed={},beatCheckT=0;
+let beatAudio=null,beatKey='',beatSrc='',beatFailed={},beatCheckT=0;
+let beatRate=0.85,beatTargetRate=0.85,beatMode='menu',beatVolFactor=0.65,beatDuck=1;
 function beatKeyForState(){
   if(['menu','chapters','shop','upgrades','armory','suits','settings','tutorial','challenges','planetstore'].includes(state))return 'menu';
   if(level&&level.door&&level.door.entered&&level.enemies.some(e=>e.type==='boss'&&!e.dead))return 'boss';
@@ -789,22 +799,91 @@ function beatSrcFor(key){
   if(key==='boss')return BEAT_TRACKS.boss;
   return BEAT_TRACKS.planets[Number(key.slice(6))||0];
 }
+/* Override file first, Damien's shared beat as fallback. */
+function beatSourcesFor(key){
+  const primary=beatSrcFor(key);
+  return primary===BEAT_TRACKS.shared?[primary]:[primary,BEAT_TRACKS.shared];
+}
+/* Adaptive tempo (Damien v9.1): slow walking, normal combat, fast
+   when close to dead. Returns {rate,mode,vol} - vol is a factor on
+   the beat-volume setting. */
+function beatTempoTarget(){
+  const key=beatKeyForState();
+  if(state!=='playing'){
+    if(state==='complete'||state==='victory')return{rate:1.0,mode:'victory',vol:0.8};
+    if(state==='dead')return{rate:0.7,mode:'dead',vol:0.45};
+    return{rate:0.82,mode:'menu',vol:0.65};
+  }
+  const hpFrac=(player&&player.maxHp>0)?clamp(player.hp/player.maxHp,0,1):1;
+  if(hpFrac<=0.3){ // close to dead: 1.24x at 30% HP -> 1.42x at 0
+    return{rate:1.42-(hpFrac/0.3)*0.18,mode:'lowhp',vol:1};
+  }
+  const bossAlive=!!(level&&level.enemies&&level.enemies.some(e=>
+    (e.type==='boss'||e.type==='miniboss')&&!e.dead));
+  if(key==='boss'||bossAlive)return{rate:1.16,mode:'boss',vol:0.95};
+  let nearest=1e9;
+  if(level&&level.enemies&&player){
+    for(const e of level.enemies){if(e.dead)continue;
+      const d=Math.hypot((e.x+(e.w||40)/2)-(player.x+17),(e.y+(e.h||40)/2)-(player.y+26));
+      if(d<nearest)nearest=d;}
+  }
+  const bulletsNear=(typeof ebullets!=='undefined'&&player)?
+    ebullets.some(b=>Math.abs(b.x-player.x)<340&&Math.abs(b.y-player.y)<260):false;
+  if(nearest<260||bulletsNear)return{rate:1.08,mode:'combat',vol:1};
+  if(nearest<520)return{rate:1.0,mode:'danger',vol:0.95};
+  const moving=player&&(Math.abs(player.vx)>330||player.jetting||player.dashT>0);
+  return{rate:moving?0.94:0.85,mode:'walking',vol:0.9};
+}
+function applyBeatAudio(){
+  if(!beatAudio)return;
+  try{
+    beatAudio.preservesPitch=true;
+    beatAudio.mozPreservesPitch=true;
+    beatAudio.webkitPreservesPitch=true;
+    beatAudio.playbackRate=beatRate;
+    let vol=clamp(save.musicVol,0,1)*0.8*beatVolFactor*beatDuck;
+    // Fallback only: if boss.mp3 is missing, shared beat sits low.
+    if(beatKey==='boss'&&beatSrc===BEAT_TRACKS.shared)vol*=0.55;
+    beatAudio.volume=clamp(vol,0,1);
+  }catch(e){}
+}
+/* Smooth ramps every frame - tempo/volume never jump. */
+function updateBeatTempo(dt){
+  try{
+    const t=beatTempoTarget();
+    beatTargetRate=t.rate;beatMode=t.mode;
+    const step=clamp(t.rate-beatRate,-0.45*dt,0.45*dt);
+    beatRate+=step+(t.rate-beatRate-step)*Math.min(1,dt*1.6);
+    beatVolFactor+=(t.vol-beatVolFactor)*Math.min(1,dt*2.2);
+    const speaking=(typeof speech!=='undefined'&&speech&&speech.t>0);
+    beatDuck+=((speaking?0.42:1)-beatDuck)*Math.min(1,dt*5);
+    applyBeatAudio();
+    return{rate:beatRate,target:beatTargetRate,mode:beatMode,duck:beatDuck};
+  }catch(e){return{rate:beatRate,target:beatTargetRate,mode:beatMode,duck:beatDuck};}
+}
 function stopBeats(){try{if(beatAudio){beatAudio.pause();beatAudio.removeAttribute('src');beatAudio.load&&beatAudio.load();}}catch(e){}
-  beatAudio=null;beatKey='';}
+  beatAudio=null;beatKey='';beatSrc='';}
+function startBeat(key,src){
+  stopBeats();beatKey=key;beatSrc=src;
+  const a=new Audio(src);a.loop=true;a.preload='auto';
+  a.onerror=()=>{beatFailed[src]=true;
+    if(beatAudio!==a)return;
+    const next=beatSourcesFor(key).find(s2=>!beatFailed[s2]);
+    if(next)startBeat(key,next);else stopBeats();};
+  beatAudio=a;applyBeatAudio();
+  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{/* autoplay blocked: retry on next check */});
+}
 function updateBeats(){
   try{
     if(save.muted||!(save.musicVol>0)){if(beatAudio)beatAudio.pause();return;}
-    const key=beatKeyForState(),src=beatSrcFor(key);
-    if(key===beatKey&&beatAudio){beatAudio.volume=clamp(save.musicVol,0,1)*0.8;
-      if(beatAudio.paused&&!beatFailed[key]){const pr=beatAudio.play();if(pr&&pr.catch)pr.catch(()=>{});}
+    const key=beatKeyForState();
+    if(key===beatKey&&beatAudio){applyBeatAudio();
+      if(beatAudio.paused&&!beatFailed[beatSrc]){const pr=beatAudio.play();if(pr&&pr.catch)pr.catch(()=>{});}
       return;}
-    if(beatFailed[key])return; // no file yet - silence, no retry spam
     if(typeof Audio==='undefined')return;
-    stopBeats();beatKey=key;
-    const a=new Audio(src);a.loop=true;a.volume=clamp(save.musicVol,0,1)*0.8;a.preload='auto';
-    a.onerror=()=>{beatFailed[key]=true;if(beatAudio===a)stopBeats();};
-    beatAudio=a;
-    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{/* autoplay blocked or missing: stay silent */});
+    const src=beatSourcesFor(key).find(s2=>!beatFailed[s2]);
+    if(!src)return; // every source missing - silence, no retry spam
+    startBeat(key,src);
   }catch(e){/* beats are optional - never break the game */}
 }
 function cycleMusic(){ // N key: beat volume
@@ -4867,7 +4946,7 @@ function drawMenu(){
   ctx.restore();
   text('JUMP BEYOND LIMITS',W/2+90,238,20,'#ff9ad5');
   backingPlate(W/2+90,252,560,52,0.62);
-  textFit('A PLATFORMING ADVENTURE FROM PLUTO TO THE SUN  •  V9.0',W/2+90,260,14.5,'#ffffff','center',900,540);
+  textFit('A PLATFORMING ADVENTURE FROM PLUTO TO THE SUN  •  V9.2',W/2+90,260,14.5,'#ffffff','center',900,540);
   textFit('★ '+totalRatingStars()+'/300  •  🚀 '+totalShipPieces()+'/100 pieces  •  '+completionPct()+'% complete  •  🏆 '+save.achievements.length+'/'+ACHIEVEMENTS.length,W/2+90,282,13.5,'#ffe98a','center',900,540);
   starBalance(28,42,'left');
   backingPlate(W-92,20,164,28,0.66);text('A DAMICORE GAME',W-18,26,13,'#c9e4ff','right');
@@ -5726,7 +5805,7 @@ function loop(ts){
       banner='⚡ Performance mode ON (auto) - effects reduced for smoothness';bannerT=2.6;}
     else if(perfLow&&fpsEma>56)perfLow=false;}
   beatCheckT+=dt;if(beatCheckT>1){beatCheckT=0;updateBeats();}
-  update(dt);draw();
+  update(dt);updateBeatTempo(dt);draw();
   requestAnimationFrame(loop);
 }
 applySettings();
@@ -5748,7 +5827,9 @@ if(typeof window!=='undefined')window.JJ={
   tickSpeech:tickSpeech,visibleSpeechText:visibleSpeechText,getSpeechQueue:()=>speechQueue,
   SFX:SFX,audio:audio,cycleMusic:cycleMusic,
   BEAT_TRACKS:BEAT_TRACKS,updateBeats:updateBeats,beatKeyForState:beatKeyForState,
-  getBeatState:()=>({key:beatKey,playing:!!(beatAudio&&!beatAudio.paused),
+  beatSourcesFor:beatSourcesFor,beatTempoTarget:beatTempoTarget,updateBeatTempo:updateBeatTempo,
+  getBeatState:()=>({key:beatKey,src:beatSrc,playing:!!(beatAudio&&!beatAudio.paused),
+    rate:beatRate,target:beatTargetRate,mode:beatMode,duck:beatDuck,
     failed:Object.assign({},beatFailed),vol:save.musicVol,muted:save.muted}),
   getMusicState:()=>({removed:true,beats:true,vol:save.musicVol,muted:save.muted}),
   startLevel:startLevel,beginPlay:beginPlay,update:update,draw:draw,replayLevel:replayLevel,
